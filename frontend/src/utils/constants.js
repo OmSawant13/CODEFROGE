@@ -1,0 +1,40 @@
+export const PROBLEM_CATEGORIES = [
+  'Arrays',
+  'Strings',
+  'Hash Maps',
+  'Two Pointers',
+  'Sliding Window',
+  'Binary Search',
+  'Linked Lists',
+  'Stacks',
+  'Queues',
+  'Trees',
+  'Graphs',
+  'Dynamic Programming',
+  'Greedy',
+  'Backtracking',
+  'Heaps',
+];
+
+export const LANGUAGES = [
+  { id: 'python', label: 'Python 3', monacoLang: 'python' },
+  { id: 'javascript', label: 'JavaScript (Node.js)', monacoLang: 'javascript' },
+  { id: 'java', label: 'Java', monacoLang: 'java' },
+  { id: 'cpp17', label: 'C++17', monacoLang: 'cpp' },
+];
+
+export const VERDICT_OPTIONS = [
+  'Accepted',
+  'Wrong Answer',
+  'Time Limit Exceeded',
+  'Runtime Error',
+  'Compilation Error',
+  'Internal Error',
+];
+
+export const DEFAULT_TEMPLATES = {
+  python: `import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    # Write your solution here\n\nif __name__ == "__main__":\n    solve()\n`,
+  javascript: `'use strict';\nconst fs = require('fs');\n\nfunction solve() {\n  const input = fs.readFileSync(0, 'utf8').trim();\n  // Write your solution here\n}\n\nsolve();\n`,
+  java: `import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        // Write your solution here\n    }\n}\n`,
+  cpp17: `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}\n`,
+};

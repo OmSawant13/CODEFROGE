@@ -1,57 +1,70 @@
 # CodeForge — Online Coding Judge & Competitive Programming Platform
 
-CodeForge is a full-stack MERN (MongoDB, Express.js, React, Node.js) online coding judge inspired by LeetCode, HackerRank, and CodeChef. It supports multi-language code execution via Judge0, hidden test-case evaluation, coding contests, leaderboards, user analytics, and role-based administration.
+CodeForge is a full-stack MERN (MongoDB, Express.js, React, Node.js) LeetCode-inspired online coding judge platform featuring a Monaco split-pane coding workspace, Judge0 multi-language code execution, isolated hidden test-case grading, live coding contests with Socket.io leaderboards, developer analytics, and role-based access control.
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite, JavaScript, Tailwind CSS, React Router DOM, Redux Toolkit, Axios, Monaco Editor, Recharts, Lucide React
+- **Frontend:** React 19, Vite, JavaScript, Tailwind CSS, React Router DOM, Redux Toolkit, Axios, Monaco Editor (`@monaco-editor/react`), Recharts, Socket.io Client, Lucide React
 - **Backend:** Node.js, Express.js (MVC), Mongoose, JWT (Access + Rotating Refresh Tokens), bcrypt, Zod, Helmet, Express Rate Limit, Socket.io
-- **Database:** MongoDB / MongoDB Atlas
-- **Execution Engine:** Judge0 API (Python 3, Node.js, Java, C++17)
+- **Database:** MongoDB Atlas / MongoDB (`9` collections)
+- **Code Execution:** Judge0 API (`Python 3`, `JavaScript (Node.js)`, `Java`, `C++17`)
+- **Hosting:** Firebase Hosting (`firebase.json` / `.firebaserc`) for SPA + Render/Node.js for Backend API
 - **Testing:** Jest, Supertest
 
-## Development Phases
+## Completed Modules
 
-- [x] **Phase 1: Foundation** — Architecture, database schemas (9 collections), MVC backend setup, JWT + refresh token rotation, RBAC (`student`, `contest_manager`, `admin`), password reset workflow, React + Redux + Tailwind auth UI.
-- [ ] **Phase 2: Problem Management** — Problem CRUD, Problem Explorer (search, filters, pagination), Problem Details, Admin problem creation.
-- [ ] **Phase 3: Coding Workspace** — Split-pane coding workspace, Monaco Editor, 4-language templates, state preservation.
-- [ ] **Phase 4: Execution Engine** — Judge0 integration, Run vs. Submit pipelines, hidden test-case verification, submission history.
-- [ ] **Phase 5: User Experience** — Dashboard analytics, activity heatmap, user profiles, bookmarks, discussions.
-- [ ] **Phase 6: Competition** — Contests, registration, countdown timers, Socket.io live leaderboards, global/weekly/monthly rankings.
-- [ ] **Phase 7: Finalization** — Full test coverage, security audit, performance tuning, deployment configuration.
+- **Authentication & RBAC:** Registration, login, logout, `HttpOnly` refresh token rotation with reuse detection, password reset workflow, and backend-enforced roles (`student`, `contest_manager`, `admin`).
+- **LeetCode Problem Explorer & Details:** Search, difficulty/topic/status filters, sorting, pagination, bookmarking, editorials, and threaded problem discussions with upvoting.
+- **Split-Pane Coding Workspace:** Resizable problem & Monaco Editor panes, 4-language templates (`Python 3`, `JavaScript`, `Java`, `C++17`) with draft persistence, dark/light editor theme, formatting, copy, reset, fullscreen, and keyboard shortcuts (`Ctrl/Cmd + Enter` to Run, `Ctrl/Cmd + Shift + Enter` to Submit).
+- **Judge0 Execution Pipeline:** Separate `Run` (sample cases) and async non-blocking `Submit` (hidden test cases in isolated `ProblemTestCase` collection) with real-time Socket.io + polling status updates and duplicate-proof point/streak tracking.
+- **Analytics, Profile & Submissions:** Dashboard with Recharts 30-day activity chart, Easy/Medium/Hard breakdown, 12-week profile activity heatmap, language stats, and searchable submission history with source-code modal.
+- **Contests & Leaderboards:** Global, Weekly, and Monthly deduplicated leaderboards; server-timed contests (`upcoming`, `live`, `completed`), registration, countdown timers, and real-time Socket.io contest standings.
+- **Admin Console:** Platform metrics, user role & contest-manager approval management, problem & hidden test-case CRUD, and contest creation.
 
-## Architecture & Database Design
+## Architecture & API Design
 
-See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the full system architecture, collection schemas, index strategy, and RBAC matrix.
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for system architecture, database schema design, index strategy, and RBAC details.
 
-## Getting Started (Local Development)
+### Key API Endpoints
+- `GET /api/health` — Service & MongoDB health check
+- `POST /api/auth/register | login | logout | refresh | forgot-password | reset-password`
+- `GET /api/auth/me`
+- `GET /api/problems`, `GET /api/problems/:slug`, `POST|PUT|DELETE /api/problems` (Admin)
+- `GET|POST|DELETE /api/problems/:id/testcases` (Admin)
+- `POST /api/submissions/run`, `POST /api/submissions`, `GET /api/submissions`, `GET /api/submissions/:id`
+- `GET /api/users/dashboard`, `GET /api/users/:username`, `GET /api/users/:username/stats`, `PUT /api/users/profile`
+- `GET|POST|DELETE /api/bookmarks`
+- `GET|POST /api/problems/:id/discussions`, `POST /api/discussions/:id/upvote`, `DELETE /api/discussions/:id`
+- `GET /api/leaderboard`, `GET /api/leaderboard/weekly`, `GET /api/leaderboard/monthly`
+- `GET /api/contests`, `GET /api/contests/:id`, `POST /api/contests`, `POST /api/contests/:id/register`, `GET /api/contests/:id/leaderboard`
+- `GET /api/admin/stats`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/role`, `GET /api/admin/submissions`
 
-### Prerequisites
-- Node.js >= 20
-- MongoDB running locally (`mongod`) or a MongoDB Atlas URI
+## Local Development Setup
 
-### 1. Configure Environment Variables
-```bash
-cp .env.example backend/.env
-```
-Update `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `MONGODB_URI` in `backend/.env`.
-
-### 2. Run the Backend
+### 1. Backend
 ```bash
 cd backend
+cp ../.env.example .env   # Configure MONGODB_URI, JWT secrets, and Judge0 credentials
 npm install
+npm run seed              # Optional: seeds admin@codeforge.dev + 10 starter LeetCode problems
 npm run dev
 ```
 
-### 3. Run the Frontend
+### 2. Frontend
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-### 4. Run Backend Tests
+### 3. Tests & Linting
 ```bash
-cd backend
-npm test
+cd backend && npm run lint && npm test
+cd frontend && npm run lint && npm run build
+```
+
+### 4. Firebase Hosting Deploy (Frontend)
+```bash
+cd frontend && npm run build
+cd .. && npx -y firebase-tools@latest deploy --only hosting
 ```

@@ -9,7 +9,9 @@ const router = express.Router();
 
 router.use(protect);
 
+router.get('/stats', authorize(ROLES.ADMIN), adminController.getPlatformStats);
 router.get('/users', authorize(ROLES.ADMIN), adminController.listUsers);
+router.get('/submissions', authorize(ROLES.ADMIN), adminController.listSubmissions);
 router.patch(
   '/users/:id/role',
   authorize(ROLES.ADMIN),
@@ -17,7 +19,6 @@ router.patch(
   adminController.updateUserRole
 );
 
-// Phase 1 RBAC verification endpoint for contest managers approved by Admin
 router.get('/contest-workspace-access', requireContestManagerOrAdmin, (req, res) => {
   res.status(200).json({
     success: true,

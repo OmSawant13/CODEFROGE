@@ -1,18 +1,64 @@
+const http = require('http');
+const { Server } = require('socket.io');
+const jwt = require('jsonwebtoken');
 const app = require('./app');
 const { env, validateEnv } = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
+const { setIO } = require('./config/socket');
 
 async function startServer() {
   validateEnv();
   await connectDB();
   console.log('Connected to MongoDB');
 
-  const server = app.listen(env.port, () => {
+  const server = http.createServer(app);
+  const io = new Server(server, {
+    cors: {
+      origin: env.clientUrl,
+      credentials: true,
+    },
+  });
+
+  io.use((socket, next) => {
+    const token = socket.handshake.auth?.token;
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, env.jwtAccessSecret);
+        socket.userId = decoded.sub;
+      } catch (_err) {
+        // Allow public contest spectators even if token expired
+      }
+    }
+    next();
+  });
+
+  io.on('connection', (socket) => {
+    if (socket.userId) {
+      socket.join(`user:${socket.userId}`);
+    }
+
+    socket.on('contest:join', (contestId) => {
+      if (typeof contestId === 'string' && /^[0-9a-fA-F]{24}$/.test(contestId)) {
+        socket.join(`contest:${contestId}`);
+      }
+    });
+
+    socket.on('contest:leave', (contestId) => {
+      if (typeof contestId === 'string') {
+        socket.leave(`contest:${contestId}`);
+      }
+    });
+  });
+
+  setIO(io);
+
+  server.listen(env.port, () => {
     console.log(`CodeForge API listening on port ${env.port} (${env.nodeEnv})`);
   });
 
   const shutdown = async (signal) => {
     console.log(`${signal} received. Shutting down gracefully...`);
+    io.close();
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

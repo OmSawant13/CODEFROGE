@@ -1,0 +1,467 @@
+const {
+  Problem,
+  ProblemTestCase,
+  Submission,
+  User,
+  Contest,
+  ContestParticipant,
+} = require('../models');
+const { PROBLEM_POINTS } = require('../utils/constants');
+const { env } = require('../config/env');
+const AppError = require('../utils/AppError');
+const judge0Service = require('./judge0Service');
+const { emitToUser, emitToContest } = require('../config/socket');
+
+function normalizeOutput(output = '') {
+  return String(output)
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
+    .trim();
+}
+
+function isSameCalendarDay(a, b) {
+  return (
+    a.getUTCFullYear() === b.getUTCFullYear() &&
+    a.getUTCMonth() === b.getUTCMonth() &&
+    a.getUTCDate() === b.getUTCDate()
+  );
+}
+
+function isYesterday(prev, curr) {
+  const yesterday = new Date(Date.UTC(curr.getUTCFullYear(), curr.getUTCMonth(), curr.getUTCDate() - 1));
+  return isSameCalendarDay(prev, yesterday);
+}
+
+async function runSampleTests({ problemId, language, sourceCode, customInput }) {
+  const problem = await Problem.findOne({ _id: problemId, isPublished: true }).lean();
+  if (!problem) {
+    throw new AppError('Problem not found.', 404);
+  }
+
+  const cases =
+    customInput !== undefined
+      ? [{ input: customInput, expectedOutput: null }]
+      : problem.sampleTestCases || [];
+
+  if (cases.length === 0) {
+    throw new AppError('No sample test cases configured for this problem.', 400);
+  }
+
+  const results = [];
+  let passedCount = 0;
+  let overallVerdict = 'Accepted';
+  let maxTimeMs = 0;
+  let maxMemoryKb = 0;
+
+  for (let i = 0; i < cases.length; i += 1) {
+    const tc = cases[i];
+    const exec = await judge0Service.submitAndPoll({
+      sourceCode,
+      language,
+      stdin: tc.input,
+      cpuTimeLimit: problem.timeLimit,
+      memoryLimit: problem.memoryLimit,
+    });
+
+    maxTimeMs = Math.max(maxTimeMs, exec.timeMs || 0);
+    maxMemoryKb = Math.max(maxMemoryKb, exec.memoryKb || 0);
+
+    let caseVerdict = exec.status;
+    let passed = false;
+
+    if (exec.status === 'Accepted') {
+      if (tc.expectedOutput === null) {
+        passed = true;
+      } else {
+        passed = normalizeOutput(exec.stdout) === normalizeOutput(tc.expectedOutput);
+        if (!passed) {
+          caseVerdict = 'Wrong Answer';
+        }
+      }
+    }
+
+    if (passed) {
+      passedCount += 1;
+    } else if (overallVerdict === 'Accepted') {
+      overallVerdict = caseVerdict;
+    }
+
+    results.push({
+      caseIndex: i + 1,
+      input: tc.input,
+      expectedOutput: tc.expectedOutput,
+      actualOutput: exec.stdout,
+      stderr: exec.stderr,
+      compileOutput: exec.compileOutput,
+      errorMessage: exec.errorMessage,
+      verdict: caseVerdict,
+      passed,
+      executionTime: exec.timeMs,
+      memoryUsed: exec.memoryKb,
+    });
+
+    if (caseVerdict === 'Compilation Error') {
+      break;
+    }
+  }
+
+  return {
+    verdict: overallVerdict,
+    passedTestCases: passedCount,
+    totalTestCases: cases.length,
+    executionTime: maxTimeMs,
+    memoryUsed: maxMemoryKb,
+    results,
+  };
+}
+
+async function applyUserSolveRewards(userId, problem) {
+  const diffFieldMap = {
+    Easy: 'easySolved',
+    Medium: 'mediumSolved',
+    Hard: 'hardSolved',
+  };
+  const diffField = diffFieldMap[problem.difficulty] || 'easySolved';
+  const points = PROBLEM_POINTS[problem.difficulty] || 10;
+
+  // Atomic guard prevents duplicate points/solved increments on concurrent AC submissions
+  const updatedUser = await User.findOneAndUpdate(
+    { _id: userId, solvedProblemIds: { $ne: problem._id } },
+    {
+      $addToSet: { solvedProblemIds: problem._id },
+      $inc: {
+        totalSolved: 1,
+        [diffField]: 1,
+        totalPoints: points,
+      },
+    },
+    { new: true }
+  );
+
+  // Always update streak on any Accepted submission
+  const userForStreak = updatedUser || (await User.findById(userId));
+  if (userForStreak) {
+    const now = new Date();
+    const prev = userForStreak.lastSolvedDate;
+    if (!prev) {
+      userForStreak.currentStreak = 1;
+    } else if (isSameCalendarDay(prev, now)) {
+      // Streak already counted today
+      if (userForStreak.currentStreak === 0) userForStreak.currentStreak = 1;
+    } else if (isYesterday(prev, now)) {
+      userForStreak.currentStreak += 1;
+    } else {
+      userForStreak.currentStreak = 1;
+    }
+    userForStreak.longestStreak = Math.max(
+      userForStreak.longestStreak,
+      userForStreak.currentStreak
+    );
+    userForStreak.lastSolvedDate = now;
+    await userForStreak.save();
+  }
+}
+
+async function updateContestScore(submission, problemId) {
+  if (!submission.contestId) return;
+
+  const contest = await Contest.findById(submission.contestId).lean();
+  if (!contest) return;
+
+  const participant = await ContestParticipant.findOne({
+    contestId: contest._id,
+    userId: submission.userId,
+  });
+  if (!participant) return;
+
+  const contestProblem = (contest.problemIds || []).find(
+    (p) => p.problemId.toString() === problemId.toString()
+  );
+  if (!contestProblem) return;
+
+  let entry = participant.solvedProblems.find(
+    (sp) => sp.problemId.toString() === problemId.toString()
+  );
+
+  // Already solved in this contest -> do not double count score or penalty
+  if (entry && entry.pointsEarned > 0) {
+    return;
+  }
+
+  if (!entry) {
+    participant.solvedProblems.push({
+      problemId,
+      pointsEarned: 0,
+      wrongAttempts: 0,
+    });
+    entry = participant.solvedProblems[participant.solvedProblems.length - 1];
+  }
+
+  if (submission.verdict === 'Accepted') {
+    const minutesElapsed = Math.max(
+      0,
+      Math.floor((submission.submittedAt.getTime() - new Date(contest.startTime).getTime()) / 60000)
+    );
+    const wrongPenalty =
+      entry.wrongAttempts * (contest.scoringRules?.penaltyMinutesPerWrongSubmission ?? 5);
+
+    entry.pointsEarned = contestProblem.points;
+    entry.solvedAt = submission.submittedAt;
+    participant.score += contestProblem.points;
+    participant.penalty += minutesElapsed + wrongPenalty;
+  } else if (submission.verdict !== 'Compilation Error' && submission.verdict !== 'Internal Error') {
+    entry.wrongAttempts += 1;
+  }
+
+  await participant.save();
+
+  // Recompute ranks for this contest
+  const sorted = await ContestParticipant.find({ contestId: contest._id })
+    .sort({ score: -1, penalty: 1, registeredAt: 1 })
+    .populate('userId', 'username avatar');
+
+  const bulkOps = sorted.map((doc, idx) => ({
+    updateOne: {
+      filter: { _id: doc._id },
+      update: { $set: { rank: idx + 1 } },
+    },
+  }));
+  if (bulkOps.length > 0) {
+    await ContestParticipant.bulkWrite(bulkOps);
+  }
+
+  emitToContest(contest._id, 'contest:leaderboardUpdate', {
+    contestId: contest._id.toString(),
+  });
+}
+
+async function processSubmissionJob(submissionId) {
+  const submission = await Submission.findOneAndUpdate(
+    { _id: submissionId, verdict: 'Pending' },
+    { verdict: 'Running' },
+    { new: true }
+  );
+  if (!submission) return;
+
+  const problem = await Problem.findById(submission.problemId).lean();
+  if (!problem) {
+    submission.verdict = 'Internal Error';
+    submission.errorMessage = 'Problem no longer exists.';
+    await submission.save();
+    return;
+  }
+
+  emitToUser(submission.userId, 'submission:update', {
+    submissionId: submission._id.toString(),
+    verdict: 'Running',
+  });
+
+  // Load isolated hidden test cases (never exposed in API responses)
+  let testCases = await ProblemTestCase.find({ problemId: problem._id })
+    .sort({ order: 1, createdAt: 1 })
+    .lean();
+
+  if (testCases.length === 0) {
+    testCases = problem.sampleTestCases || [];
+  }
+
+  let passedCount = 0;
+  let maxTimeMs = 0;
+  let maxMemoryKb = 0;
+  let finalVerdict = 'Accepted';
+  let compileOutput = '';
+  let errorMessage = '';
+
+  for (const tc of testCases) {
+    const exec = await judge0Service.submitAndPoll({
+      sourceCode: submission.sourceCode,
+      language: submission.language,
+      stdin: tc.input,
+      cpuTimeLimit: problem.timeLimit,
+      memoryLimit: problem.memoryLimit,
+    });
+
+    maxTimeMs = Math.max(maxTimeMs, exec.timeMs || 0);
+    maxMemoryKb = Math.max(maxMemoryKb, exec.memoryKb || 0);
+
+    if (exec.status === 'Compilation Error') {
+      finalVerdict = 'Compilation Error';
+      compileOutput = exec.compileOutput || exec.stderr || exec.errorMessage;
+      break;
+    }
+
+    if (exec.status !== 'Accepted') {
+      if (finalVerdict === 'Accepted') {
+        finalVerdict = exec.status;
+        errorMessage = exec.stderr || exec.errorMessage;
+      }
+      continue;
+    }
+
+    const matched = normalizeOutput(exec.stdout) === normalizeOutput(tc.expectedOutput);
+    if (matched) {
+      passedCount += 1;
+    } else if (finalVerdict === 'Accepted') {
+      finalVerdict = 'Wrong Answer';
+    }
+  }
+
+  submission.verdict = finalVerdict;
+  submission.passedTestCases = passedCount;
+  submission.totalTestCases = testCases.length;
+  submission.executionTime = maxTimeMs;
+  submission.memoryUsed = maxMemoryKb;
+  submission.compileOutput = compileOutput;
+  submission.errorMessage = errorMessage;
+  await submission.save();
+
+  // Update problem submission & acceptance rate metrics
+  const updatedProblem = await Problem.findByIdAndUpdate(
+    problem._id,
+    {
+      $inc: {
+        totalSubmissions: 1,
+        acceptedSubmissions: finalVerdict === 'Accepted' ? 1 : 0,
+      },
+    },
+    { new: true }
+  );
+
+  if (updatedProblem && updatedProblem.totalSubmissions > 0) {
+    updatedProblem.acceptanceRate = Number(
+      ((updatedProblem.acceptedSubmissions / updatedProblem.totalSubmissions) * 100).toFixed(1)
+    );
+    await updatedProblem.save();
+  }
+
+  if (finalVerdict === 'Accepted') {
+    await applyUserSolveRewards(submission.userId, problem);
+  }
+
+  if (submission.contestId) {
+    await updateContestScore(submission, problem._id);
+  }
+
+  emitToUser(submission.userId, 'submission:update', {
+    submissionId: submission._id.toString(),
+    verdict: submission.verdict,
+    passedTestCases: submission.passedTestCases,
+    totalTestCases: submission.totalTestCases,
+    executionTime: submission.executionTime,
+    memoryUsed: submission.memoryUsed,
+  });
+}
+
+async function submitSolution({ userId, problemId, contestId = null, language, sourceCode }) {
+  const problem = await Problem.findOne({ _id: problemId, isPublished: true }).lean();
+  if (!problem) {
+    throw new AppError('Problem not found.', 404);
+  }
+
+  if (contestId) {
+    const contest = await Contest.findById(contestId).lean();
+    if (!contest) {
+      throw new AppError('Contest not found.', 404);
+    }
+    const now = new Date();
+    if (now < new Date(contest.startTime) || now > new Date(contest.endTime)) {
+      throw new AppError('Contest is not currently live.', 400);
+    }
+    const problemInContest = (contest.problemIds || []).some(
+      (p) => p.problemId.toString() === problemId.toString()
+    );
+    if (!problemInContest) {
+      throw new AppError('Problem does not belong to this contest.', 400);
+    }
+    const participant = await ContestParticipant.findOne({ contestId, userId }).lean();
+    if (!participant) {
+      throw new AppError('You must register for the contest before submitting.', 403);
+    }
+  }
+
+  const hiddenCount = await ProblemTestCase.countDocuments({ problemId });
+  const totalTestCases = hiddenCount > 0 ? hiddenCount : (problem.sampleTestCases || []).length;
+
+  const submission = await Submission.create({
+    userId,
+    problemId,
+    contestId: contestId || null,
+    language,
+    sourceCode,
+    verdict: 'Pending',
+    totalTestCases,
+    submittedAt: new Date(),
+  });
+
+  // Trigger async non-blocking execution pipeline (tests invoke processSubmissionJob deterministically)
+  if (env.nodeEnv !== 'test') {
+    setImmediate(() => {
+      processSubmissionJob(submission._id).catch((err) => {
+        console.error(`Submission job ${submission._id} failed:`, err);
+      });
+    });
+  }
+
+  return submission;
+}
+
+async function listSubmissions(userId, queryParams) {
+  const page = Math.max(1, Number(queryParams.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(queryParams.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const filter = { userId };
+  if (queryParams.problemId) filter.problemId = queryParams.problemId;
+  if (queryParams.language) filter.language = queryParams.language;
+  if (queryParams.verdict) filter.verdict = queryParams.verdict;
+
+  const [submissions, total] = await Promise.all([
+    Submission.find(filter)
+      .select('-sourceCode')
+      .populate('problemId', 'title slug difficulty')
+      .sort({ submittedAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Submission.countDocuments(filter),
+  ]);
+
+  return {
+    submissions,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+}
+
+async function getSubmissionById(submissionId, requestingUser) {
+  const submission = await Submission.findById(submissionId)
+    .populate('problemId', 'title slug difficulty')
+    .lean();
+
+  if (!submission) {
+    throw new AppError('Submission not found.', 404);
+  }
+
+  const isOwner = submission.userId.toString() === requestingUser._id.toString();
+  const isAdmin = requestingUser.role === 'admin';
+  if (!isOwner && !isAdmin) {
+    throw new AppError('You do not have permission to view this submission.', 403);
+  }
+
+  return submission;
+}
+
+module.exports = {
+  normalizeOutput,
+  runSampleTests,
+  submitSolution,
+  processSubmissionJob,
+  listSubmissions,
+  getSubmissionById,
+};

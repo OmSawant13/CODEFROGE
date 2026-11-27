@@ -34,6 +34,30 @@ const protect = asyncHandler(async (req, res, next) => {
   next();
 });
 
+const optionalAuth = asyncHandler(async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+
+  const token = authHeader.split(' ')[1];
+  if (!token) {
+    return next();
+  }
+
+  try {
+    const decoded = jwt.verify(token, env.jwtAccessSecret);
+    const user = await User.findById(decoded.sub);
+    if (user) {
+      req.user = user;
+    }
+  } catch (_err) {
+    // Public route continues unauthenticated if optional token is invalid/expired
+  }
+
+  return next();
+});
+
 function authorize(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {
@@ -63,6 +87,7 @@ function requireContestManagerOrAdmin(req, res, next) {
 
 module.exports = {
   protect,
+  optionalAuth,
   authorize,
   requireContestManagerOrAdmin,
 };
