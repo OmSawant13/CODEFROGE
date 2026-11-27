@@ -1,0 +1,67 @@
+const ROLES = {
+  STUDENT: 'student',
+  ADMIN: 'admin',
+  CONTEST_MANAGER: 'contest_manager',
+};
+
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+
+const PROBLEM_CATEGORIES = [
+  'Arrays',
+  'Strings',
+  'Hash Maps',
+  'Two Pointers',
+  'Sliding Window',
+  'Binary Search',
+  'Linked Lists',
+  'Stacks',
+  'Queues',
+  'Trees',
+  'Graphs',
+  'Dynamic Programming',
+  'Greedy',
+  'Backtracking',
+  'Heaps',
+];
+
+const LANGUAGES = {
+  PYTHON: 'python',
+  JAVASCRIPT: 'javascript',
+  JAVA: 'java',
+  CPP: 'cpp17',
+};
+
+const SUPPORTED_LANGUAGES = Object.values(LANGUAGES);
+
+const VERDICTS = [
+  'Pending',
+  'Running',
+  'Accepted',
+  'Wrong Answer',
+  'Time Limit Exceeded',
+  'Runtime Error',
+  'Compilation Error',
+  'Internal Error',
+];
+
+const CONTEST_STATUSES = ['upcoming', 'live', 'completed'];
+
+const NOTIFICATION_TYPES = ['system', 'contest', 'submission', 'role', 'discussion'];
+
+const PROBLEM_POINTS = {
+  Easy: 10,
+  Medium: 25,
+  Hard: 50,
+};
+
+module.exports = {
+  ROLES,
+  DIFFICULTIES,
+  PROBLEM_CATEGORIES,
+  LANGUAGES,
+  SUPPORTED_LANGUAGES,
+  VERDICTS,
+  CONTEST_STATUSES,
+  NOTIFICATION_TYPES,
+  PROBLEM_POINTS,
+};

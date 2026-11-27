@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light dark;
+  --bg-primary: light-dark(#f8fafc, #0b0f17);
+  --bg-secondary: light-dark(#ffffff, #111827);
+  --bg-elevated: light-dark(#f1f5f9, #1a2234);
+  --border-subtle: light-dark(#e2e8f0, #1f2937);
+  --text-primary: light-dark(#0f172a, #f8fafc);
+  --text-secondary: light-dark(#475569, #94a3b8);
+  --text-muted: light-dark(#64748b, #64748b);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+/* Deferred post-interaction form validation */
+.cf-input {
+  @apply w-full rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors;
+}
+
+.cf-input:user-invalid {
+  @apply border-rose-500/80 focus:border-rose-500 focus:ring-rose-500;
+}
+
+.cf-error-msg {
+  display: none;
+}
+
+.cf-input:user-invalid ~ .cf-error-msg,
+.cf-input-group:has(.cf-input:user-invalid) + .cf-error-msg {
+  display: flex;
+}
