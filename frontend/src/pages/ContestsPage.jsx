@@ -33,12 +33,12 @@ export default function ContestsPage() {
 
   const statusBadge = (status) => {
     const map = {
-      live: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
-      upcoming: 'border-sky-500/30 bg-sky-500/15 text-sky-400',
+      live: 'border-accent bg-accent text-neutral-950 font-semibold',
+      upcoming: 'border-amber-500/30 bg-accent-muted text-accent',
       completed: 'border-border-subtle bg-surface text-content-muted',
     };
     return (
-      <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${map[status]}`}>
+      <span className={`rounded-md border px-2.5 py-0.5 text-xs font-medium capitalize ${map[status]}`}>
         {status}
       </span>
     );
@@ -49,19 +49,16 @@ export default function ContestsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-content-primary">
-            <Trophy className="h-6 w-6 text-emerald-500" />
+            <Trophy className="h-6 w-6 text-accent" />
             Coding Contests
           </h1>
           <p className="mt-1 text-sm text-content-secondary">
-            Compete in timed algorithmic rounds with live leaderboard rankings.
+            Compete in timed algorithmic rounds with live leaderboard standings.
           </p>
         </div>
 
         {canCreate && (
-          <Link
-            to="/admin/contests/new"
-            className="inline-flex items-center gap-1.5 self-start rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
-          >
+          <Link to="/admin/contests/new" className="cf-btn-primary self-start px-4 py-2 text-xs">
             <Plus className="h-4 w-4" />
             Create Contest
           </Link>
@@ -87,7 +84,7 @@ export default function ContestsPage() {
             onClick={() => setStatusFilter(tab.id)}
             className={`px-4 py-2.5 text-sm font-medium ${
               statusFilter === tab.id
-                ? 'border-b-2 border-emerald-500 text-emerald-500'
+                ? 'border-b-2 border-accent text-content-primary'
                 : 'text-content-secondary hover:text-content-primary'
             }`}
           >
@@ -109,7 +106,7 @@ export default function ContestsPage() {
               <Link
                 key={c._id}
                 to={`/contests/${c._id}`}
-                className="rounded-xl border border-border-subtle bg-surface-secondary p-5 hover:border-emerald-500/40 transition-colors"
+                className="rounded-xl border border-border-subtle bg-surface-secondary p-5 hover:border-accent/50 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-base font-semibold text-content-primary">{c.title}</h2>
@@ -127,7 +124,7 @@ export default function ContestsPage() {
                   </span>
                   <span>{c.problemCount} problems</span>
                   {c.isRegistered && (
-                    <span className="font-medium text-emerald-400">Registered</span>
+                    <span className="font-medium text-accent">Registered</span>
                   )}
                 </div>
               </Link>

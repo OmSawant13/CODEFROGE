@@ -40,7 +40,7 @@ export default function RegisterPage() {
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-400"
+            className="mt-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-400"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
@@ -77,7 +77,7 @@ export default function RegisterPage() {
               placeholder="om_coder"
               className="cf-input mt-1.5"
             />
-            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-rose-400">
+            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-red-400">
               <span>Error: Use 3–30 letters, numbers, or underscores.</span>
             </p>
           </div>
@@ -106,7 +106,7 @@ export default function RegisterPage() {
               placeholder="you@example.com"
               className="cf-input mt-1.5"
             />
-            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-rose-400">
+            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-red-400">
               <span>Error: Enter an email address in the format you@example.com.</span>
             </p>
           </div>
@@ -149,23 +149,19 @@ export default function RegisterPage() {
                 )}
               </button>
             </div>
-            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-rose-400">
+            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-red-400">
               <span>Error: Password must be at least 8 characters with a letter and a number.</span>
             </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 transition-colors"
-          >
+          <button type="submit" disabled={loading} className="cf-btn-primary w-full py-2.5">
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-content-secondary">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-emerald-500 hover:text-emerald-400">
+          <Link to="/login" className="font-medium text-accent hover:text-accent-hover">
             Sign In
           </Link>
         </p>

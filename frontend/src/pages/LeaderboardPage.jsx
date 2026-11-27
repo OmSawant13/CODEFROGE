@@ -5,7 +5,7 @@ import { leaderboardApi } from '../api/leaderboardApi';
 import Spinner from '../components/common/Spinner';
 
 export default function LeaderboardPage() {
-  const [tab, setTab] = useState('global'); // global | weekly | monthly
+  const [tab, setTab] = useState('global');
   const [rankings, setRankings] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
   const [searchInput, setSearchInput] = useState('');
@@ -51,12 +51,19 @@ export default function LeaderboardPage() {
     };
   }, [tab, page, debouncedSearch]);
 
+  const rankColor = (rank) => {
+    if (rank === 1) return 'text-accent';
+    if (rank === 2) return 'text-neutral-300';
+    if (rank === 3) return 'text-amber-600';
+    return 'text-content-muted';
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-content-primary">
-            <Trophy className="h-6 w-6 text-amber-400" />
+            <Trophy className="h-6 w-6 text-accent" />
             Leaderboard
           </h1>
           <p className="mt-1 text-sm text-content-secondary">
@@ -98,7 +105,7 @@ export default function LeaderboardPage() {
             }}
             className={`px-4 py-2.5 text-sm font-medium transition-colors ${
               tab === item.id
-                ? 'border-b-2 border-emerald-500 text-emerald-500'
+                ? 'border-b-2 border-accent text-content-primary'
                 : 'text-content-secondary hover:text-content-primary'
             }`}
           >
@@ -128,14 +135,14 @@ export default function LeaderboardPage() {
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {rankings.map((row) => (
-                  <tr key={row.userId} className="hover:bg-surface-elevated/50">
-                    <td className="px-4 py-3 font-mono font-bold text-content-primary">
+                  <tr key={row.userId} className="odd:bg-surface-secondary even:bg-surface/40 hover:bg-surface-elevated">
+                    <td className={`px-4 py-3 font-mono font-bold ${rankColor(row.rank)}`}>
                       #{row.rank}
                     </td>
                     <td className="px-4 py-3">
                       <Link
                         to={`/u/${row.username}`}
-                        className="font-mono font-medium text-emerald-500 hover:underline"
+                        className="font-mono font-medium text-content-primary hover:text-accent"
                       >
                         {row.username}
                       </Link>
@@ -146,7 +153,7 @@ export default function LeaderboardPage() {
                     <td className="px-4 py-3 font-mono text-content-muted">
                       {row.currentStreak || 0}d
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-amber-400">
+                    <td className="px-4 py-3 text-right font-mono font-semibold text-accent">
                       {row.points}
                     </td>
                   </tr>

@@ -39,7 +39,7 @@ export default function DashboardPage() {
 
   if (loading) return <Spinner label="Loading dashboard..." />;
   if (error || !data) {
-    return <div className="p-10 text-center text-sm text-rose-400">{error}</div>;
+    return <div className="p-10 text-center text-sm text-red-400">{error}</div>;
   }
 
   const { user, stats, recentSubmissions, recommendedProblems, upcomingContests } = data;
@@ -57,22 +57,22 @@ export default function DashboardPage() {
       label: 'Easy',
       solved: difficultyBreakdown.easy.solved,
       total: difficultyBreakdown.easy.total,
-      barColor: 'bg-emerald-500',
-      textColor: 'text-emerald-400',
+      barColor: 'bg-neutral-300',
+      textColor: 'text-amber-200',
     },
     {
       label: 'Medium',
       solved: difficultyBreakdown.medium.solved,
       total: difficultyBreakdown.medium.total,
-      barColor: 'bg-amber-500',
-      textColor: 'text-amber-400',
+      barColor: 'bg-accent',
+      textColor: 'text-accent',
     },
     {
       label: 'Hard',
       solved: difficultyBreakdown.hard.solved,
       total: difficultyBreakdown.hard.total,
-      barColor: 'bg-rose-500',
-      textColor: 'text-rose-400',
+      barColor: 'bg-red-500',
+      textColor: 'text-red-400',
     },
   ];
 
@@ -81,7 +81,7 @@ export default function DashboardPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-content-primary">
-            Dashboard — <span className="font-mono text-emerald-500">{user.username}</span>
+            Dashboard — <span className="font-mono text-accent">{user.username}</span>
           </h1>
           <p className="mt-1 text-sm text-content-secondary">
             Real-time progress, submission streaks, and upcoming contests.
@@ -89,13 +89,10 @@ export default function DashboardPage() {
         </div>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-secondary px-3 py-1.5 font-mono text-xs text-content-primary">
-            <Award className="h-4 w-4 text-amber-400" />
+            <Award className="h-4 w-4 text-accent" />
             {user.totalPoints} pts
           </span>
-          <Link
-            to="/problems"
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
-          >
+          <Link to="/problems" className="cf-btn-primary px-4 py-2 text-xs">
             Solve Problems
           </Link>
         </div>
@@ -107,7 +104,7 @@ export default function DashboardPage() {
           <div key={label} className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
             <div className="flex items-center justify-between text-content-secondary">
               <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
-              <Icon className="h-4 w-4 text-emerald-500" />
+              <Icon className="h-4 w-4 text-accent" />
             </div>
             <p className="mt-3 font-mono text-2xl font-bold text-content-primary">{value}</p>
           </div>
@@ -146,19 +143,20 @@ export default function DashboardPage() {
             <div className="mt-4 h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.dailyChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94a3b8' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2e2e2e" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#a1a1aa' }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#111827',
-                      border: '1px solid #1f2937',
+                      backgroundColor: '#1a1a1a',
+                      border: '1px solid #2e2e2e',
                       borderRadius: '8px',
                       fontSize: '12px',
+                      color: '#eff1f6',
                     }}
                   />
-                  <Bar dataKey="submissions" name="Total" fill="#64748b" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="accepted" name="Accepted" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="submissions" name="Total" fill="#52525b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="accepted" name="Accepted" fill="#ffa116" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -182,7 +180,7 @@ export default function DashboardPage() {
                 <Link
                   key={p._id}
                   to={`/problems/${p.slug}`}
-                  className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs hover:border-emerald-500/40"
+                  className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs hover:border-accent/50"
                 >
                   <span className="font-medium text-content-primary">{p.title}</span>
                   <DifficultyBadge difficulty={p.difficulty} />
@@ -195,7 +193,7 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-content-primary">Upcoming Contests</h2>
-            <Link to="/contests" className="text-xs text-emerald-500 hover:underline">
+            <Link to="/contests" className="text-xs text-accent hover:underline">
               View all
             </Link>
           </div>
@@ -207,7 +205,7 @@ export default function DashboardPage() {
                 <Link
                   key={c._id}
                   to={`/contests/${c._id}`}
-                  className="block rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs hover:border-emerald-500/40"
+                  className="block rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs hover:border-accent/50"
                 >
                   <p className="font-medium text-content-primary">{c.title}</p>
                   <p className="mt-0.5 text-content-muted">
@@ -222,7 +220,7 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-content-primary">Recent Submissions</h2>
-            <Link to="/submissions" className="text-xs text-emerald-500 hover:underline">
+            <Link to="/submissions" className="text-xs text-accent hover:underline">
               History
             </Link>
           </div>
@@ -237,7 +235,7 @@ export default function DashboardPage() {
                 >
                   <Link
                     to={s.problemId ? `/problems/${s.problemId.slug}` : '#'}
-                    className="truncate font-medium text-content-primary hover:text-emerald-400"
+                    className="truncate font-medium text-content-primary hover:text-accent"
                   >
                     {s.problemId?.title || 'Problem'}
                   </Link>

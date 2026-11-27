@@ -104,7 +104,7 @@ export default function ProblemsPage() {
           }}
           className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
             topic === ''
-              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+              ? 'border-accent bg-accent text-neutral-950 font-semibold'
               : 'border-border-subtle bg-surface-secondary text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -120,7 +120,7 @@ export default function ProblemsPage() {
             }}
             className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               topic === cat
-                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                ? 'border-accent bg-accent text-neutral-950 font-semibold'
                 : 'border-border-subtle bg-surface-secondary text-content-secondary hover:text-content-primary'
             }`}
           >
@@ -195,11 +195,11 @@ export default function ProblemsPage() {
       </div>
 
       {/* Problem Table */}
-      <div className="mt-6 rounded-xl border border-border-subtle bg-surface-secondary">
+      <div className="mt-6 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary">
         {loading ? (
           <Spinner label="Loading problems..." />
         ) : error ? (
-          <div className="p-8 text-center text-sm text-rose-400">{error}</div>
+          <div className="p-8 text-center text-sm text-red-400">{error}</div>
         ) : problems.length === 0 ? (
           <div className="p-10 text-center text-sm text-content-secondary">
             No problems match your current filters.
@@ -235,7 +235,7 @@ export default function ProblemsPage() {
                 {problems.map((problem, idx) => (
                   <tr
                     key={problem._id}
-                    className="hover:bg-surface-elevated/60 transition-colors"
+                    className="odd:bg-surface-secondary even:bg-surface/40 hover:bg-surface-elevated transition-colors"
                   >
                     <td className="px-4 py-3.5">
                       <ProblemStatusIcon status={problem.userStatus} />
@@ -243,7 +243,7 @@ export default function ProblemsPage() {
                     <td className="px-4 py-3.5 font-medium">
                       <Link
                         to={`/problems/${problem.slug}`}
-                        className="text-content-primary hover:text-emerald-400 transition-colors"
+                        className="text-content-primary hover:text-accent transition-colors"
                       >
                         {(page - 1) * 15 + idx + 1}. {problem.title}
                       </Link>
@@ -253,7 +253,7 @@ export default function ProblemsPage() {
                         {(problem.tags || []).slice(0, 3).map((tag) => (
                           <span
                             key={tag}
-                            className="rounded bg-surface px-2 py-0.5 text-xs text-content-secondary border border-border-subtle"
+                            className="rounded border border-border-subtle bg-surface px-2 py-0.5 text-xs text-content-secondary"
                           >
                             {tag}
                           </span>
@@ -274,7 +274,7 @@ export default function ProblemsPage() {
                           aria-label={problem.bookmarked ? 'Remove bookmark' : 'Bookmark problem'}
                           className={`rounded p-1 transition-colors ${
                             problem.bookmarked
-                              ? 'text-amber-400 hover:text-amber-300'
+                              ? 'text-accent'
                               : 'text-content-muted hover:text-content-primary'
                           }`}
                         >

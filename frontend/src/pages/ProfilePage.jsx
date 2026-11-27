@@ -69,7 +69,7 @@ export default function ProfilePage() {
 
   if (loading) return <Spinner label="Loading profile..." />;
   if (error || !data) {
-    return <div className="p-12 text-center text-sm text-rose-400">{error}</div>;
+    return <div className="p-12 text-center text-sm text-red-400">{error}</div>;
   }
 
   const { profile, stats, recentSubmissions } = data;
@@ -77,7 +77,6 @@ export default function ProfilePage() {
     (stats.activityHeatmap || []).map((item) => [item.date, item.submissions])
   );
 
-  // Build last 84 days (12 weeks) heatmap cells
   const heatmapDays = [];
   for (let i = 83; i >= 0; i -= 1) {
     const d = new Date();
@@ -89,7 +88,6 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
-      {/* Header Card */}
       <div className="rounded-xl border border-border-subtle bg-surface-secondary p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
@@ -100,7 +98,7 @@ export default function ProfilePage() {
                 className="h-16 w-16 rounded-full border border-border-subtle object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 font-mono text-2xl font-bold text-emerald-500">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-accent/30 bg-accent-muted font-mono text-2xl font-bold text-accent">
                 {profile.username[0]?.toUpperCase()}
               </div>
             )}
@@ -117,11 +115,11 @@ export default function ProfilePage() {
                   Joined {new Date(profile.createdAt).toLocaleDateString()}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Trophy className="h-3.5 w-3.5 text-amber-400" />
+                  <Trophy className="h-3.5 w-3.5 text-accent" />
                   Rank #{stats.globalRank}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Flame className="h-3.5 w-3.5 text-emerald-500" />
+                  <Flame className="h-3.5 w-3.5 text-accent" />
                   Streak {profile.currentStreak}d (Best {profile.longestStreak}d)
                 </span>
               </div>
@@ -132,7 +130,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-content-primary hover:border-emerald-500/40"
+              className="cf-btn-secondary self-start px-3 py-1.5 text-xs"
             >
               <Edit3 className="h-3.5 w-3.5" />
               {editing ? 'Cancel' : 'Edit Profile'}
@@ -169,11 +167,7 @@ export default function ProfilePage() {
               />
             </div>
             <div className="sm:col-span-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white"
-              >
+              <button type="submit" disabled={saving} className="cf-btn-primary px-4 py-1.5 text-xs">
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
@@ -186,26 +180,26 @@ export default function ProfilePage() {
         <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-content-primary">Solved Breakdown</h2>
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-emerald-400">
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-accent">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {profile.totalSolved} Solved • {stats.acceptanceRate}% Acceptance
+              {profile.totalSolved} Solved · {stats.acceptanceRate}% Acceptance
             </span>
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="rounded-lg border border-border-subtle bg-surface p-3">
-              <p className="text-xs text-emerald-400">Easy</p>
+              <p className="text-xs text-amber-200">Easy</p>
               <p className="mt-1 font-mono text-lg font-bold text-content-primary">
                 {profile.easySolved}
               </p>
             </div>
             <div className="rounded-lg border border-border-subtle bg-surface p-3">
-              <p className="text-xs text-amber-400">Medium</p>
+              <p className="text-xs text-accent">Medium</p>
               <p className="mt-1 font-mono text-lg font-bold text-content-primary">
                 {profile.mediumSolved}
               </p>
             </div>
             <div className="rounded-lg border border-border-subtle bg-surface p-3">
-              <p className="text-xs text-rose-400">Hard</p>
+              <p className="text-xs text-red-400">Hard</p>
               <p className="mt-1 font-mono text-lg font-bold text-content-primary">
                 {profile.hardSolved}
               </p>
@@ -222,10 +216,10 @@ export default function ProfilePage() {
                   day.count === 0
                     ? 'bg-surface'
                     : day.count <= 2
-                      ? 'bg-emerald-900/70'
+                      ? 'bg-amber-950/90'
                       : day.count <= 5
-                        ? 'bg-emerald-600'
-                        : 'bg-emerald-400';
+                        ? 'bg-amber-700'
+                        : 'bg-accent';
                 return (
                   <div
                     key={day.date}
@@ -244,17 +238,18 @@ export default function ProfilePage() {
             <div className="mt-4 h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.languageStats}>
-                  <XAxis dataKey="language" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94a3b8' }} />
+                  <XAxis dataKey="language" tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#a1a1aa' }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#111827',
-                      border: '1px solid #1f2937',
+                      backgroundColor: '#1a1a1a',
+                      border: '1px solid #2e2e2e',
                       borderRadius: '8px',
                       fontSize: '12px',
+                      color: '#eff1f6',
                     }}
                   />
-                  <Bar dataKey="solvedProblems" name="Problems Solved" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="solvedProblems" name="Problems Solved" fill="#ffa116" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -281,7 +276,7 @@ export default function ProfilePage() {
                 >
                   <Link
                     to={s.problemId ? `/problems/${s.problemId.slug}` : '#'}
-                    className="font-medium text-content-primary hover:text-emerald-400"
+                    className="font-medium text-content-primary hover:text-accent"
                   >
                     {s.problemId?.title || 'Problem'}
                   </Link>
@@ -298,7 +293,7 @@ export default function ProfilePage() {
         {isOwnProfile && (
           <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-content-primary">
-              <Bookmark className="h-4 w-4 text-amber-400" />
+              <Bookmark className="h-4 w-4 text-accent" />
               Bookmarked Problems
             </h2>
             <div className="mt-3 space-y-2">
@@ -309,7 +304,7 @@ export default function ProfilePage() {
                   <Link
                     key={bm.id}
                     to={`/problems/${bm.problem.slug}`}
-                    className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs hover:border-emerald-500/40"
+                    className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs hover:border-accent/50"
                   >
                     <span className="font-medium text-content-primary">{bm.problem.title}</span>
                     <DifficultyBadge difficulty={bm.problem.difficulty} />

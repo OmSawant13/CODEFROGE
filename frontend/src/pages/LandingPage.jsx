@@ -1,81 +1,134 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowRight, Code2, Cpu, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowRight, Code2, Cpu, ShieldCheck, Terminal, Trophy } from 'lucide-react';
 
 const HIGHLIGHTS = [
   {
     icon: Code2,
-    title: 'Multi-Language Monaco Workspace',
+    title: 'Split-Pane Monaco IDE',
     description:
-      'Write and test solutions in Python 3, JavaScript (Node.js), Java, and C++17 with language-aware templates.',
+      'Solve in Python 3, JavaScript (Node.js), Java, or C++17 with resizable panes, draft persistence, and keyboard shortcuts.',
   },
   {
     icon: Cpu,
-    title: 'Isolated Judge0 Execution',
+    title: 'Sandboxed Judge0 Grading',
     description:
-      'Every submission is compiled and verified server-side against hidden test cases with strict time and memory limits.',
+      'Isolated execution against hidden test cases with strict CPU time and memory enforcement.',
   },
   {
     icon: Trophy,
-    title: 'Live Contests & Rankings',
+    title: 'Codeforces-Style Contests',
     description:
-      'Compete in timed algorithmic rounds with real-time Socket.io leaderboards and duplicate-proof scoring.',
+      'Compete in timed rounds with penalty scoring, countdown timers, and live Socket.io standings.',
   },
   {
     icon: ShieldCheck,
-    title: 'Production Security & RBAC',
+    title: 'Verified Developer Analytics',
     description:
-      'JWT access tokens, rotating HttpOnly refresh cookies, Zod validation, and backend-enforced role authorization.',
+      'Track Easy/Medium/Hard progress, coding streaks, language usage, and deduplicated global rankings.',
   },
 ];
+
+const SAMPLE_SNIPPET = `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, target;
+    cin >> n >> target;
+    unordered_map<int, int> seen;
+    for (int i = 0; i < n; ++i) {
+        int x; cin >> x;
+        if (seen.count(target - x)) {
+            cout << seen[target - x] << " " << i << "\\n";
+            return 0;
+        }
+        seen[x] = i;
+    }
+}`;
 
 export default function LandingPage() {
   const { isAuthenticated } = useSelector((state) => state.auth);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
-      <div className="max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-500">
-          <span>MERN + Judge0 Online Coding Judge</span>
-        </div>
-        <h1 className="mt-6 text-4xl font-bold tracking-tight text-content-primary sm:text-5xl">
-          Sharpen algorithms. Ship verified code under real constraints.
-        </h1>
-        <p className="mt-4 text-base leading-relaxed text-content-secondary sm:text-lg">
-          CodeForge is a developer-first competitive programming and DSA practice platform featuring
-          sandboxed code execution, hidden test-case grading, contest rooms, and detailed coding
-          analytics.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link
-            to={isAuthenticated ? '/dashboard' : '/register'}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors"
-          >
-            <span>{isAuthenticated ? 'Go to Dashboard' : 'Start Solving'}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          {!isAuthenticated && (
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+      <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-md border border-border-subtle bg-surface-secondary px-3 py-1 font-mono text-xs text-accent">
+            <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>ONLINE CODING JUDGE & CONTEST ARENA</span>
+          </div>
+          <h1 className="mt-5 text-4xl font-bold tracking-tight text-content-primary sm:text-5xl">
+            Master algorithms. Compete under real constraints.
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-content-secondary">
+            Practice curated DSA problems, test edge cases in a LeetCode-grade Monaco workspace,
+            and climb live contest standings—powered by isolated Judge0 execution.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              to="/login"
-              className="rounded-lg border border-border-subtle bg-surface-secondary px-5 py-2.5 text-sm font-semibold text-content-primary hover:bg-surface-elevated transition-colors"
+              to={isAuthenticated ? '/problems' : '/register'}
+              className="cf-btn-primary px-5 py-2.5"
             >
-              Sign In
+              <span>{isAuthenticated ? 'Explore Problems' : 'Start Practicing'}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          )}
+            <Link to="/problems" className="cf-btn-secondary px-5 py-2.5">
+              Browse Problem Set
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-3 gap-4 border-t border-border-subtle pt-6">
+            <div>
+              <p className="font-mono text-xl font-bold text-content-primary">4</p>
+              <p className="text-xs text-content-muted">Judge0 Languages</p>
+            </div>
+            <div>
+              <p className="font-mono text-xl font-bold text-accent">Live</p>
+              <p className="text-xs text-content-muted">Socket.io Contests</p>
+            </div>
+            <div>
+              <p className="font-mono text-xl font-bold text-content-primary">100%</p>
+              <p className="text-xs text-content-muted">Hidden Case Isolation</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Code Editor Preview Card */}
+        <div className="lg:col-span-5">
+          <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-neutral-500/80" />
+                <span className="ml-2 font-mono text-xs text-content-secondary">two-sum.cpp</span>
+              </div>
+              <span className="rounded bg-accent px-2 py-0.5 font-mono text-[11px] font-semibold text-neutral-950">
+                Accepted · 12 ms
+              </span>
+            </div>
+            <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-content-secondary">
+              <code>{SAMPLE_SNIPPET}</code>
+            </pre>
+            <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-4 py-2 font-mono text-[11px] text-content-muted">
+              <span>Testcases: 5 / 5 passed</span>
+              <span className="text-accent">O(n) Time · O(n) Space</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="mt-16 grid gap-5 sm:grid-cols-2">
+      <div className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {HIGHLIGHTS.map(({ icon: Icon, title, description }) => (
           <div
             key={title}
-            className="rounded-xl border border-border-subtle bg-surface-secondary p-6"
+            className="rounded-xl border border-border-subtle bg-surface-secondary p-5 hover:border-neutral-600 transition-colors"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500">
-              <Icon className="h-5 w-5" aria-hidden="true" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle bg-surface-elevated text-accent">
+              <Icon className="h-4 w-4" aria-hidden="true" />
             </div>
-            <h2 className="mt-4 text-base font-semibold text-content-primary">{title}</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-content-secondary">{description}</p>
+            <h2 className="mt-4 text-sm font-semibold text-content-primary">{title}</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-content-secondary">{description}</p>
           </div>
         ))}
       </div>

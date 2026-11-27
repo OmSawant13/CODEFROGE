@@ -57,7 +57,7 @@ export default function ContestCreatePage() {
       </p>
 
       {error && (
-        <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400">
+        <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-400">
           {error}
         </div>
       )}
@@ -124,7 +124,7 @@ export default function ContestCreatePage() {
                     type="checkbox"
                     checked={selectedIds.includes(p._id)}
                     onChange={() => toggleProblem(p._id)}
-                    className="accent-emerald-500"
+                    className="accent-accent"
                   />
                   <span className="font-medium text-content-primary">{p.title}</span>
                 </div>
@@ -138,14 +138,14 @@ export default function ContestCreatePage() {
           <button
             type="button"
             onClick={() => navigate('/contests')}
-            className="rounded-lg border border-border-subtle px-4 py-2 text-xs font-medium text-content-secondary"
+            className="cf-btn-secondary px-4 py-2 text-xs"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || selectedIds.length === 0}
-            className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            className="cf-btn-primary px-5 py-2 text-xs"
           >
             {saving ? 'Creating...' : 'Create Contest'}
           </button>

@@ -127,18 +127,14 @@ export default function ProblemDiscussionsTab({ problemId }) {
             className="cf-input text-xs"
           />
           <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-            >
+            <button type="submit" disabled={submitting} className="cf-btn-primary px-3.5 py-1.5 text-xs">
               {submitting ? 'Posting...' : 'Post Discussion'}
             </button>
           </div>
         </form>
       ) : (
         <div className="rounded-lg border border-border-subtle bg-surface p-4 text-xs text-content-secondary">
-          <Link to="/login" className="text-emerald-500 font-medium">
+          <Link to="/login" className="font-medium text-accent hover:underline">
             Sign in
           </Link>{' '}
           to join the discussion or upvote posts.
@@ -167,11 +163,11 @@ export default function ProblemDiscussionsTab({ problemId }) {
                     <div className="flex items-center gap-2 text-xs text-content-muted">
                       <Link
                         to={`/u/${thread.userId?.username}`}
-                        className="font-mono text-emerald-500 hover:underline"
+                        className="font-mono text-accent hover:underline"
                       >
                         {thread.userId?.username}
                       </Link>
-                      <span>•</span>
+                      <span>·</span>
                       <span>{new Date(thread.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
@@ -180,7 +176,7 @@ export default function ProblemDiscussionsTab({ problemId }) {
                       type="button"
                       onClick={() => handleDelete(thread._id)}
                       aria-label="Delete discussion"
-                      className="text-content-muted hover:text-rose-400"
+                      className="text-content-muted hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -196,7 +192,7 @@ export default function ProblemDiscussionsTab({ problemId }) {
                     type="button"
                     onClick={() => handleUpvote(thread._id)}
                     className={`inline-flex items-center gap-1 transition-colors ${
-                      thread.hasUpvoted ? 'text-emerald-500' : 'hover:text-content-primary'
+                      thread.hasUpvoted ? 'text-accent' : 'hover:text-content-primary'
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -229,11 +225,7 @@ export default function ProblemDiscussionsTab({ problemId }) {
                       placeholder="Write a reply..."
                       className="cf-input py-1.5 text-xs"
                     />
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
-                    >
+                    <button type="submit" disabled={submitting} className="cf-btn-primary shrink-0 px-3 py-1.5 text-xs">
                       Reply
                     </button>
                   </form>
@@ -244,7 +236,7 @@ export default function ProblemDiscussionsTab({ problemId }) {
                     {thread.replies.map((reply) => (
                       <div key={reply._id} className="text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-emerald-500">
+                          <span className="font-mono text-accent">
                             {reply.userId?.username}
                           </span>
                           <div className="flex items-center gap-3">
@@ -252,7 +244,7 @@ export default function ProblemDiscussionsTab({ problemId }) {
                               type="button"
                               onClick={() => handleUpvote(reply._id, thread._id)}
                               className={`inline-flex items-center gap-1 ${
-                                reply.hasUpvoted ? 'text-emerald-500' : 'text-content-muted'
+                                reply.hasUpvoted ? 'text-accent' : 'text-content-muted'
                               }`}
                             >
                               <ThumbsUp className="h-3 w-3" />
@@ -262,7 +254,7 @@ export default function ProblemDiscussionsTab({ problemId }) {
                               <button
                                 type="button"
                                 onClick={() => handleDelete(reply._id, thread._id)}
-                                className="text-content-muted hover:text-rose-400"
+                                className="text-content-muted hover:text-red-400"
                               >
                                 <Trash2 className="h-3 w-3" />
                               </button>

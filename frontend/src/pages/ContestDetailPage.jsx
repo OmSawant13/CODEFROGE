@@ -51,7 +51,6 @@ export default function ContestDetailPage() {
     loadContest();
   }, [loadContest]);
 
-  // Socket.io live leaderboard updates
   useEffect(() => {
     const socket = getSocket(accessToken);
     if (!socket.connected) socket.connect();
@@ -70,7 +69,6 @@ export default function ContestDetailPage() {
     };
   }, [id, accessToken, loadLeaderboard]);
 
-  // Countdown timer
   useEffect(() => {
     if (!contest) return undefined;
     const tick = () => {
@@ -100,14 +98,14 @@ export default function ContestDetailPage() {
   };
 
   if (loading) return <Spinner label="Loading contest..." />;
-  if (!contest) return <div className="p-10 text-center text-sm text-rose-400">{error}</div>;
+  if (!contest) return <div className="p-10 text-center text-sm text-red-400">{error}</div>;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
       <div className="rounded-xl border border-border-subtle bg-surface-secondary p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-emerald-500">
+            <span className="font-mono text-xs uppercase tracking-wider text-accent">
               {contest.status} contest
             </span>
             <h1 className="mt-1 text-2xl font-bold text-content-primary">{contest.title}</h1>
@@ -122,7 +120,7 @@ export default function ContestDetailPage() {
                 {contest.durationMinutes} min
               </span>
               {contest.status !== 'completed' && (
-                <span className="font-mono text-amber-400">
+                <span className="font-mono text-accent">
                   {contest.status === 'upcoming' ? 'Starts in ' : 'Ends in '}
                   {countdown}
                 </span>
@@ -137,31 +135,27 @@ export default function ContestDetailPage() {
                   type="button"
                   disabled={registering}
                   onClick={handleRegister}
-                  className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                  className="cf-btn-primary px-5 py-2.5"
                 >
                   {registering ? 'Registering...' : 'Register for Contest'}
                 </button>
               ) : (
-                <Link
-                  to="/login"
-                  className="inline-block rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white"
-                >
+                <Link to="/login" className="cf-btn-primary px-5 py-2.5">
                   Sign in to Register
                 </Link>
               )
             )}
             {contest.isRegistered && (
-              <span className="inline-block rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-400">
+              <span className="inline-block rounded-lg border border-accent/30 bg-accent-muted px-4 py-2 text-xs font-semibold text-accent">
                 Registered
               </span>
             )}
           </div>
         </div>
-        {error && <p className="mt-3 text-xs text-rose-400">{error}</p>}
+        {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Contest Problems */}
         <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
           <h2 className="text-sm font-semibold text-content-primary">Contest Problems</h2>
           {contest.problems?.length === 0 ? (
@@ -174,7 +168,7 @@ export default function ContestDetailPage() {
                 <Link
                   key={entry.problem._id}
                   to={`/problems/${entry.problem.slug}?contestId=${contest._id}`}
-                  className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-xs hover:border-emerald-500/40"
+                  className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-xs hover:border-accent/50"
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="font-mono text-content-muted">
@@ -183,7 +177,7 @@ export default function ContestDetailPage() {
                     <span className="font-medium text-content-primary">{entry.problem.title}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-amber-400">{entry.points} pts</span>
+                    <span className="font-mono text-accent">{entry.points} pts</span>
                     <DifficultyBadge difficulty={entry.problem.difficulty} />
                   </div>
                 </Link>
@@ -192,10 +186,9 @@ export default function ContestDetailPage() {
           )}
         </div>
 
-        {/* Live Contest Leaderboard */}
         <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-content-primary">
-            <Trophy className="h-4 w-4 text-amber-400" />
+            <Trophy className="h-4 w-4 text-accent" />
             Contest Standings
           </h2>
           {leaderboard.length === 0 ? (
@@ -216,12 +209,14 @@ export default function ContestDetailPage() {
                   {leaderboard.map((row) => (
                     <tr key={row.userId}>
                       <td className="py-2 font-mono font-bold">#{row.rank}</td>
-                      <td className="py-2 font-mono text-emerald-500">
-                        <Link to={`/u/${row.username}`}>{row.username}</Link>
+                      <td className="py-2 font-mono text-content-primary">
+                        <Link to={`/u/${row.username}`} className="hover:text-accent">
+                          {row.username}
+                        </Link>
                       </td>
                       <td className="py-2 font-mono">{row.solvedCount}</td>
                       <td className="py-2 font-mono text-content-muted">{row.penalty}m</td>
-                      <td className="py-2 text-right font-mono font-semibold text-amber-400">
+                      <td className="py-2 text-right font-mono font-semibold text-accent">
                         {row.score}
                       </td>
                     </tr>

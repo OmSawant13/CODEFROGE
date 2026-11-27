@@ -42,7 +42,7 @@ export default function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-400"
+            className="mt-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-400"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
@@ -72,7 +72,7 @@ export default function LoginPage() {
               placeholder="om_coder or om@example.com"
               className="cf-input mt-1.5"
             />
-            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-rose-400">
+            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-red-400">
               <span>Error: Please enter your email or username.</span>
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function LoginPage() {
               </label>
               <Link
                 to="/forgot-password"
-                className="text-xs font-medium text-emerald-500 hover:text-emerald-400"
+                className="text-xs font-medium text-accent hover:text-accent-hover"
               >
                 Forgot password?
               </Link>
@@ -117,23 +117,19 @@ export default function LoginPage() {
                 )}
               </button>
             </div>
-            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-rose-400">
+            <p className="cf-error-msg mt-1.5 items-center gap-1.5 text-xs text-red-400">
               <span>Error: Please enter your password.</span>
             </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 transition-colors"
-          >
+          <button type="submit" disabled={loading} className="cf-btn-primary w-full py-2.5">
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-content-secondary">
           New to CodeForge?{' '}
-          <Link to="/register" className="font-medium text-emerald-500 hover:text-emerald-400">
+          <Link to="/register" className="font-medium text-accent hover:text-accent-hover">
             Create an account
           </Link>
         </p>

@@ -115,13 +115,13 @@ export default function SubmissionsPage() {
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {submissions.map((sub) => (
-                  <tr key={sub._id} className="hover:bg-surface-elevated/50">
+                  <tr key={sub._id} className="odd:bg-surface-secondary even:bg-surface/40 hover:bg-surface-elevated">
                     <td className="px-4 py-3">
                       {sub.problemId ? (
                         <div className="flex items-center gap-2">
                           <Link
                             to={`/problems/${sub.problemId.slug}`}
-                            className="font-medium text-content-primary hover:text-emerald-400"
+                            className="font-medium text-content-primary hover:text-accent"
                           >
                             {sub.problemId.title}
                           </Link>
@@ -195,14 +195,14 @@ export default function SubmissionsPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Submitted source code"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
         >
           <div className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary">
-            <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+            <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-4 py-3">
               <div className="flex items-center gap-3">
                 <VerdictBadge verdict={activeCodeModal.verdict} />
                 <span className="font-mono text-xs text-content-secondary">
-                  {activeCodeModal.language} • {activeCodeModal.passedTestCases}/
+                  {activeCodeModal.language} · {activeCodeModal.passedTestCases}/
                   {activeCodeModal.totalTestCases} cases
                 </span>
               </div>

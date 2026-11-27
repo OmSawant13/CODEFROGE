@@ -41,8 +41,8 @@ export default function ResetPasswordPage() {
             role="alert"
             className={`mt-4 flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-sm ${
               status.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-400'
+                ? 'border-accent/30 bg-accent-muted text-accent'
+                : 'border-red-500/30 bg-red-500/10 text-red-400'
             }`}
           >
             {status.type === 'success' ? (
@@ -110,17 +110,13 @@ export default function ResetPasswordPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 transition-colors"
-          >
+          <button type="submit" disabled={loading} className="cf-btn-primary w-full py-2.5">
             {loading ? 'Updating...' : 'Reset Password'}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-content-secondary">
-          <Link to="/login" className="font-medium text-emerald-500 hover:text-emerald-400">
+          <Link to="/login" className="font-medium text-accent hover:text-accent-hover">
             Return to Sign In
           </Link>
         </p>

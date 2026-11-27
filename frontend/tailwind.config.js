@@ -22,6 +22,11 @@ export default {
           secondary: 'var(--text-secondary)',
           muted: 'var(--text-muted)',
         },
+        accent: {
+          DEFAULT: '#ffa116',
+          hover: '#ffb340',
+          muted: 'var(--accent-muted)',
+        },
       },
     },
   },

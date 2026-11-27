@@ -49,7 +49,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-content-primary">
-            <Shield className="h-6 w-6 text-emerald-500" />
+            <Shield className="h-6 w-6 text-accent" />
             Admin Console
           </h1>
           <p className="mt-1 text-sm text-content-secondary">
@@ -58,17 +58,11 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link
-            to="/admin/problems/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
-          >
+          <Link to="/admin/problems/new" className="cf-btn-primary px-3.5 py-2 text-xs">
             <Plus className="h-4 w-4" />
             New Problem
           </Link>
-          <Link
-            to="/admin/contests/new"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-secondary px-3.5 py-2 text-xs font-semibold text-content-primary hover:bg-surface-elevated"
-          >
+          <Link to="/admin/contests/new" className="cf-btn-secondary px-3.5 py-2 text-xs">
             <Plus className="h-4 w-4" />
             New Contest
           </Link>
@@ -92,7 +86,6 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Problem Management */}
       <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
         <h2 className="text-sm font-semibold text-content-primary">Problems Catalog</h2>
         <div className="mt-3 overflow-x-auto">
@@ -109,7 +102,7 @@ export default function AdminDashboardPage() {
               {problems.map((p) => (
                 <tr key={p._id}>
                   <td className="py-2.5 font-medium text-content-primary">
-                    <Link to={`/problems/${p.slug}`} className="hover:text-emerald-400">
+                    <Link to={`/problems/${p.slug}`} className="hover:text-accent">
                       {p.title}
                     </Link>
                   </td>
@@ -119,17 +112,14 @@ export default function AdminDashboardPage() {
                   <td className="py-2.5 font-mono text-content-secondary">{p.acceptanceRate}%</td>
                   <td className="py-2.5 text-right">
                     <div className="inline-flex items-center gap-3">
-                      <Link
-                        to={`/admin/problems/${p.slug}/edit`}
-                        className="text-emerald-500 hover:underline"
-                      >
+                      <Link to={`/admin/problems/${p.slug}/edit`} className="text-accent hover:underline">
                         Edit
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleDeleteProblem(p._id)}
                         aria-label={`Delete ${p.title}`}
-                        className="text-content-muted hover:text-rose-400"
+                        className="text-content-muted hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -142,7 +132,6 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* User & Role Management */}
       <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
         <h2 className="text-sm font-semibold text-content-primary">Users & RBAC</h2>
         <div className="mt-3 overflow-x-auto">
@@ -158,7 +147,7 @@ export default function AdminDashboardPage() {
             <tbody className="divide-y divide-border-subtle">
               {users.map((u) => (
                 <tr key={u.id}>
-                  <td className="py-2.5 font-mono text-emerald-500">{u.username}</td>
+                  <td className="py-2.5 font-mono text-accent">{u.username}</td>
                   <td className="py-2.5 text-content-secondary">{u.email}</td>
                   <td className="py-2.5">
                     <select
@@ -183,8 +172,8 @@ export default function AdminDashboardPage() {
                         }
                         className={`rounded px-2.5 py-1 font-medium ${
                           u.contestManagerApproved
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : 'bg-amber-500/15 text-amber-400'
+                            ? 'bg-accent text-neutral-950 font-semibold'
+                            : 'bg-surface-elevated text-content-secondary'
                         }`}
                       >
                         {u.contestManagerApproved ? 'Approved' : 'Pending Approval'}
