@@ -59,5 +59,5 @@ export function ProblemStatusIcon({ status }) {
   if (status === 'attempted') {
     return <CircleDot className="h-4 w-4 text-accent" aria-label="Attempted" />;
   }
-  return <Circle className="h-4 w-4 text-content-muted/40" aria-label="Not started" />;
+  return <Circle className="h-4 w-4 text-border-strong" aria-label="Not started" />;
 }
