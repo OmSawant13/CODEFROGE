@@ -23,6 +23,7 @@ import Logo from '../brand/Logo';
 
 const PRIMARY_LINKS = [
   { to: '/problems', label: 'Problems' },
+  { to: '/sprint', label: 'Sprint' },
   { to: '/contests', label: 'Contests' },
   { to: '/leaderboard', label: 'Leaderboard' },
 ];

@@ -20,6 +20,8 @@ import ContestDetailPage from './pages/ContestDetailPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import ProblemFormPage from './pages/ProblemFormPage';
 import ContestCreatePage from './pages/ContestCreatePage';
+import SprintsPage from './pages/SprintsPage';
+import SprintDetailPage from './pages/SprintDetailPage';
 import { restoreSession } from './store/slices/authSlice';
 import { syncThemeFromSystemOrStorage } from './store/slices/themeSlice';
 
@@ -55,6 +57,8 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route path="/problems" element={<ProblemsPage />} />
+        <Route path="/sprint" element={<SprintsPage />} />
+        <Route path="/sprint/:id" element={<SprintDetailPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/contests" element={<ContestsPage />} />
         <Route path="/contests/:id" element={<ContestDetailPage />} />

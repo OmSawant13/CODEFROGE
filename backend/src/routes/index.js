@@ -10,6 +10,7 @@ const { discussionRouter } = require('./discussionRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const leaderboardRoutes = require('./leaderboardRoutes');
 const contestRoutes = require('./contestRoutes');
+const sprintRoutes = require('./sprintRoutes');
 
 const router = express.Router();
 
@@ -40,5 +41,6 @@ router.use('/discussions', discussionRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/leaderboard', leaderboardRoutes);
 router.use('/contests', contestRoutes);
+router.use('/sprints', sprintRoutes);
 
 module.exports = router;
