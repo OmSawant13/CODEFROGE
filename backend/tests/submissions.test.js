@@ -3,10 +3,10 @@ const bcrypt = require('bcrypt');
 const app = require('../src/app');
 const { User, Submission } = require('../src/models');
 const { ROLES } = require('../src/utils/constants');
-const judge0Service = require('../src/services/judge0Service');
+const executor = require('../src/judge/executor');
 const { processSubmissionJob } = require('../src/services/submissionService');
 
-describe('Phase 4: Code Execution & Submission Pipeline', () => {
+describe('Code Execution & Submission Pipeline', () => {
   let studentToken;
   let otherStudentToken;
   let problemId;
@@ -67,16 +67,9 @@ describe('Phase 4: Code Execution & Submission Pipeline', () => {
     expect(res.status).toBe(400);
   });
 
-  it('runs sample test cases via Judge0 and reports Accepted or Wrong Answer accurately', async () => {
-    const spy = jest.spyOn(judge0Service, 'submitAndPoll');
-    spy.mockResolvedValueOnce({
-      status: 'Accepted',
-      stdout: '3\n',
-      stderr: '',
-      compileOutput: '',
-      timeMs: 18,
-      memoryKb: 4200,
-    });
+  it('runs sample test cases through the judge and reports Accepted or Wrong Answer accurately', async () => {
+    const spy = jest.spyOn(executor, 'execute');
+    spy.mockResolvedValueOnce({ compileError: null, runs: [{ status: 'ok', stdout: '3\n', stderr: '', exitCode: 0, timeMs: 18, memoryKb: 4200 }] });
 
     const runOk = await request(app)
       .post('/api/submissions/run')
@@ -87,14 +80,7 @@ describe('Phase 4: Code Execution & Submission Pipeline', () => {
     expect(runOk.body.data.verdict).toBe('Accepted');
     expect(runOk.body.data.passedTestCases).toBe(1);
 
-    spy.mockResolvedValueOnce({
-      status: 'Accepted',
-      stdout: '999\n',
-      stderr: '',
-      compileOutput: '',
-      timeMs: 12,
-      memoryKb: 4100,
-    });
+    spy.mockResolvedValueOnce({ compileError: null, runs: [{ status: 'ok', stdout: '999\n', stderr: '', exitCode: 0, timeMs: 12, memoryKb: 4100 }] });
 
     const runWa = await request(app)
       .post('/api/submissions/run')
@@ -107,10 +93,11 @@ describe('Phase 4: Code Execution & Submission Pipeline', () => {
   });
 
   it('evaluates hidden cases server-side, prevents duplicate points, and protects submission privacy', async () => {
-    const spy = jest.spyOn(judge0Service, 'submitAndPoll');
-    spy
-      .mockResolvedValueOnce({ status: 'Accepted', stdout: '25\n', timeMs: 15, memoryKb: 5000 })
-      .mockResolvedValueOnce({ status: 'Accepted', stdout: '5\n', timeMs: 22, memoryKb: 5100 });
+    const spy = jest.spyOn(executor, 'execute');
+    spy.mockResolvedValueOnce({
+      compileError: null,
+      runs: [{ status: 'ok', stdout: '25\n', stderr: '', exitCode: 0, timeMs: 15, memoryKb: 5000 }, { status: 'ok', stdout: '5\n', stderr: '', exitCode: 0, timeMs: 22, memoryKb: 5100 }],
+    });
 
     const submit1 = await request(app)
       .post('/api/submissions')
@@ -137,9 +124,10 @@ describe('Phase 4: Code Execution & Submission Pipeline', () => {
     expect(forbiddenView.status).toBe(403);
 
     // Second Accepted submission on same problem must NOT double-award points (Medium = 25 pts)
-    spy
-      .mockResolvedValueOnce({ status: 'Accepted', stdout: '25\n', timeMs: 14, memoryKb: 4900 })
-      .mockResolvedValueOnce({ status: 'Accepted', stdout: '5\n', timeMs: 20, memoryKb: 4900 });
+    spy.mockResolvedValueOnce({
+      compileError: null,
+      runs: [{ status: 'ok', stdout: '25\n', stderr: '', exitCode: 0, timeMs: 14, memoryKb: 4900 }, { status: 'ok', stdout: '5\n', stderr: '', exitCode: 0, timeMs: 20, memoryKb: 4900 }],
+    });
 
     const submit2 = await request(app)
       .post('/api/submissions')
@@ -154,5 +142,59 @@ describe('Phase 4: Code Execution & Submission Pipeline', () => {
     expect(meRes.body.data.user.totalSolved).toBe(1);
     expect(meRes.body.data.user.totalPoints).toBe(25);
     expect(await Submission.countDocuments({ problemId })).toBe(2);
+  });
+  it('stores the failing test index and hides program output for contest-style errors', async () => {
+    jest.spyOn(executor, 'execute').mockResolvedValueOnce({
+      compileError: null,
+      runs: [
+        { status: 'ok', stdout: '25\n', stderr: '', exitCode: 0, timeMs: 10, memoryKb: 3000 },
+        { status: 're', stdout: '', stderr: 'IndexError: boom', exitCode: 1, timeMs: 9, memoryKb: 3000 },
+      ],
+    });
+
+    const res = await request(app)
+      .post('/api/submissions')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ problemId, language: 'python', sourceCode: 'raise IndexError("boom")' });
+    await processSubmissionJob(res.body.data.submission._id);
+
+    const sub = await Submission.findById(res.body.data.submission._id).lean();
+    expect(sub.verdict).toBe('Runtime Error');
+    expect(sub.passedTestCases).toBe(1);
+    expect(sub.failedTestCase).toBe(1);
+    expect(sub.errorMessage).toContain('IndexError'); // practice mode shows stderr
+  });
+
+  it('reports Compilation Error with compiler output', async () => {
+    jest.spyOn(executor, 'execute').mockResolvedValueOnce({
+      compileError: "main.cpp:1:1: error: 'x' does not name a type",
+      runs: [],
+    });
+
+    const res = await request(app)
+      .post('/api/submissions')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ problemId, language: 'cpp17', sourceCode: 'x' });
+    await processSubmissionJob(res.body.data.submission._id);
+
+    const sub = await Submission.findById(res.body.data.submission._id).lean();
+    expect(sub.verdict).toBe('Compilation Error');
+    expect(sub.compileOutput).toContain('does not name a type');
+  });
+
+  it('marks Internal Error (not the user\'s fault) when the sandbox is unavailable', async () => {
+    jest.spyOn(executor, 'execute').mockRejectedValueOnce(new Error('docker daemon down'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await request(app)
+      .post('/api/submissions')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ problemId, language: 'python', sourceCode: 'print(1)' });
+    await processSubmissionJob(res.body.data.submission._id);
+
+    const sub = await Submission.findById(res.body.data.submission._id).lean();
+    expect(sub.verdict).toBe('Internal Error');
+    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${studentToken}`);
+    expect(me.body.data.user.totalSolved).toBe(0);
   });
 });

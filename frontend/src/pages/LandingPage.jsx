@@ -11,9 +11,9 @@ const HIGHLIGHTS = [
   },
   {
     icon: Cpu,
-    title: 'Sandboxed Judge0 Grading',
+    title: 'Sandboxed Execution',
     description:
-      'Isolated execution against hidden test cases with strict CPU time and memory enforcement.',
+      'Every submission runs in a throwaway Docker container with no network, a read-only filesystem and hard time, memory and process limits.',
   },
   {
     icon: Trophy,
@@ -62,7 +62,7 @@ export default function LandingPage() {
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-content-secondary">
             Practice curated DSA problems, test edge cases in a LeetCode-grade Monaco workspace,
-            and climb live contest standings—powered by isolated Judge0 execution.
+            and climb live contest standings—graded by a self-built Docker sandbox.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
@@ -80,7 +80,7 @@ export default function LandingPage() {
           <div className="mt-10 grid grid-cols-3 gap-4 border-t border-border-subtle pt-6">
             <div>
               <p className="font-mono text-xl font-bold text-content-primary">4</p>
-              <p className="text-xs text-content-muted">Judge0 Languages</p>
+              <p className="text-xs text-content-muted">Languages</p>
             </div>
             <div>
               <p className="font-mono text-xl font-bold text-accent">Live</p>

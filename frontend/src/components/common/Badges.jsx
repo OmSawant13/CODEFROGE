@@ -23,6 +23,8 @@ export function VerdictBadge({ verdict }) {
     Accepted: 'text-neutral-950 bg-accent border-accent font-semibold',
     'Wrong Answer': 'text-red-400 bg-red-500/10 border-red-500/30',
     'Time Limit Exceeded': 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    'Memory Limit Exceeded': 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    'Output Limit Exceeded': 'text-amber-400 bg-amber-500/10 border-amber-500/30',
     'Runtime Error': 'text-orange-400 bg-orange-500/10 border-orange-500/30',
     'Compilation Error': 'text-red-300 bg-red-500/15 border-red-500/40',
     'Internal Error': 'text-content-muted bg-surface-elevated border-border-subtle',

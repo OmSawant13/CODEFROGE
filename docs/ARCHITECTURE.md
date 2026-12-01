@@ -2,7 +2,7 @@
 
 ## 1. Architectural Overview
 
-CodeForge is a full-stack online coding judge and competitive programming platform built on the MERN stack (MongoDB, Express.js, React, Node.js) with an isolated code execution pipeline backed by Judge0 and real-time updates via Socket.io.
+CodeForge is a full-stack online coding judge and competitive programming platform built on the MERN stack (MongoDB, Express.js, React, Node.js) with a self-built Docker code-execution sandbox and real-time updates via Socket.io.
 
 ```
 ┌──────────────────────┐      HTTPS / REST & WS       ┌──────────────────────────────────┐
@@ -11,12 +11,14 @@ CodeForge is a full-stack online coding judge and competitive programming platfo
 │   Monaco + Recharts  │                              │  Zod Validation · JWT + RBAC     │
 │   + Tailwind CSS)    │                              └───────────┬──────────────┬───────┘
 └──────────────────────┘                                          │              │
-   Hosted on Firebase                                 Mongoose    │              │ HTTPS + Polling
-   Hosting (rdsem-a00a4)                                          ▼              ▼
-                                                      ┌─────────────────┐  ┌──────────────┐
-                                                      │  MongoDB Atlas  │  │  Judge0 API  │
-                                                      │  (9 Collections)│  │ (Sandboxed)  │
-                                                      └─────────────────┘  └──────────────┘
+                                                      Mongoose    │              │ judge/ (docker CLI)
+                                                                  ▼              ▼
+                                                      ┌─────────────────┐  ┌──────────────────────────┐
+                                                      │     MongoDB     │  │ codeforge-sandbox        │
+                                                      │  (9 Collections)│  │ 1 container / submission │
+                                                      └─────────────────┘  │ no network, read-only fs │
+                                                                           │ mem/cpu/pids limits      │
+                                                                           └──────────────────────────┘
 ```
 
 ### Core Architectural Principles
@@ -24,13 +26,13 @@ CodeForge is a full-stack online coding judge and competitive programming platfo
 1. **Layered MVC Separation (Backend)**:
    - `routes/` — HTTP route definitions, rate limiters, auth/RBAC guards, and Zod validation hooks.
    - `controllers/` — Thin request/response handlers that extract validated input and delegate business logic.
-   - `services/` — Domain logic (`authService`, `tokenService`, `problemService`, `judge0Service`, `submissionService`, `userService`, `leaderboardService`, `contestService`).
+   - `services/` — Domain logic (`authService`, `tokenService`, `problemService`, `submissionService`, `userService`, `leaderboardService`, `contestService`).
    - `models/` — Mongoose schemas, validation rules, and compound indexes across 9 collections.
    - `middleware/` — JWT verification (`protect`, `optionalAuth`), RBAC (`authorize`, `requireContestManagerOrAdmin`), Zod `validate`, rate limiters, centralized error handler.
    - `validators/` — Zod schemas ensuring strict input sanitization.
 
 2. **Security-First Design**:
-   - **No In-Process Code Execution**: All user code is submitted to Judge0's isolated sandbox (`judge0Service.js`) with base64 encoding, CPU time limits, and memory limits.
+   - **Sandboxed Code Execution** (`backend/src/judge/`, `sandbox/`): each submission runs in a fresh Docker container with `--network none`, a read-only root filesystem, RAM-backed scratch space, memory/CPU/pids limits, all capabilities dropped, and user code running as `nobody`. See [notes/01-sandbox-engine.md](notes/01-sandbox-engine.md).
    - **Hidden Test-Case Isolation**: Hidden test cases live in a separate `ProblemTestCase` collection rather than inside the public `Problem` document, eliminating projection leaks.
    - **Async Non-Blocking Submission Pipeline**: `POST /api/submissions` persists a `Pending` submission and schedules `processSubmissionJob` asynchronously, atomically claiming `Pending -> Running` and emitting Socket.io `submission:update` events alongside polling fallback.
    - **Duplicate Score Prevention**: Atomic `User.findOneAndUpdate(..., { solvedProblemIds: { $ne: problemId } })` and deduplicated `(userId, problemId)` MongoDB aggregations prevent repeated submissions from inflating points.
@@ -38,8 +40,8 @@ CodeForge is a full-stack online coding judge and competitive programming platfo
    - **Backend-Enforced RBAC**: Roles (`student`, `contest_manager`, `admin`) and `contestManagerApproved` flags enforced on every protected endpoint.
 
 3. **LeetCode-Style Frontend (`frontend/src/`)**:
-   - **Split-Pane Coding Workspace** ([ProblemWorkspacePage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/ProblemWorkspacePage.jsx)): Resizable problem/editor split, Monaco Editor with 4-language templates + `localStorage` draft preservation, dark/light editor theme, formatting, copy/reset/fullscreen, keyboard shortcuts (`Ctrl/Cmd+Enter` Run, `Ctrl/Cmd+Shift+Enter` Submit), and resizable Testcase / Test Result console.
-   - **Explorer, Contests, Analytics & Admin**: Problem Explorer ([ProblemsPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/ProblemsPage.jsx)), Dashboard ([DashboardPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/DashboardPage.jsx)), Profile ([ProfilePage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/ProfilePage.jsx)), Submissions ([SubmissionsPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/SubmissionsPage.jsx)), Contests ([ContestsPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/ContestsPage.jsx), [ContestDetailPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/ContestDetailPage.jsx)), Leaderboard ([LeaderboardPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/LeaderboardPage.jsx)), and Admin Console ([AdminDashboardPage.jsx](file:///Users/omsawant/Desktop/CODEFORGE/frontend/src/pages/AdminDashboardPage.jsx)).
+   - **Split-Pane Coding Workspace** ([ProblemWorkspacePage.jsx](../frontend/src/pages/ProblemWorkspacePage.jsx)): Resizable problem/editor split, Monaco Editor with 4-language templates + `localStorage` draft preservation, dark/light editor theme, formatting, copy/reset/fullscreen, keyboard shortcuts (`Ctrl/Cmd+Enter` Run, `Ctrl/Cmd+Shift+Enter` Submit), and resizable Testcase / Test Result console.
+   - **Explorer, Contests, Analytics & Admin**: Problem Explorer ([ProblemsPage.jsx](../frontend/src/pages/ProblemsPage.jsx)), Dashboard ([DashboardPage.jsx](../frontend/src/pages/DashboardPage.jsx)), Profile ([ProfilePage.jsx](../frontend/src/pages/ProfilePage.jsx)), Submissions ([SubmissionsPage.jsx](../frontend/src/pages/SubmissionsPage.jsx)), Contests ([ContestsPage.jsx](../frontend/src/pages/ContestsPage.jsx), [ContestDetailPage.jsx](../frontend/src/pages/ContestDetailPage.jsx)), Leaderboard ([LeaderboardPage.jsx](../frontend/src/pages/LeaderboardPage.jsx)), and Admin Console ([AdminDashboardPage.jsx](../frontend/src/pages/AdminDashboardPage.jsx)).
 
 ---
 

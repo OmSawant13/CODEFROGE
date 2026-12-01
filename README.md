@@ -1,13 +1,13 @@
 # CodeForge — Online Coding Judge & Competitive Programming Platform
 
-CodeForge is a full-stack MERN (MongoDB, Express.js, React, Node.js) LeetCode-inspired online coding judge platform featuring a Monaco split-pane coding workspace, Judge0 multi-language code execution, isolated hidden test-case grading, live coding contests with Socket.io leaderboards, developer analytics, and role-based access control.
+CodeForge is a full-stack MERN (MongoDB, Express.js, React, Node.js) LeetCode-inspired online coding judge platform featuring a Monaco split-pane coding workspace, a self-built Docker sandbox for multi-language code execution, isolated hidden test-case grading, live coding contests with Socket.io leaderboards, developer analytics, and role-based access control.
 
 ## Tech Stack
 
 - **Frontend:** React 19, Vite, JavaScript, Tailwind CSS, React Router DOM, Redux Toolkit, Axios, Monaco Editor (`@monaco-editor/react`), Recharts, Socket.io Client, Lucide React
 - **Backend:** Node.js, Express.js (MVC), Mongoose, JWT (Access + Rotating Refresh Tokens), bcrypt, Zod, Helmet, Express Rate Limit, Socket.io
 - **Database:** MongoDB Atlas / MongoDB (`9` collections)
-- **Code Execution:** Judge0 API (`Python 3`, `JavaScript (Node.js)`, `Java`, `C++17`)
+- **Code Execution:** Own Docker sandbox (`Python 3.11`, `Node.js 18`, `Java 17`, `C++17 / GCC 12`), see [docs/notes/01-sandbox-engine.md](docs/notes/01-sandbox-engine.md)
 - **Hosting:** Firebase Hosting (`firebase.json` / `.firebaserc`) for SPA + Render/Node.js for Backend API
 - **Testing:** Jest, Supertest
 
@@ -16,7 +16,7 @@ CodeForge is a full-stack MERN (MongoDB, Express.js, React, Node.js) LeetCode-in
 - **Authentication & RBAC:** Registration, login, logout, `HttpOnly` refresh token rotation with reuse detection, password reset workflow, and backend-enforced roles (`student`, `contest_manager`, `admin`).
 - **LeetCode Problem Explorer & Details:** Search, difficulty/topic/status filters, sorting, pagination, bookmarking, editorials, and threaded problem discussions with upvoting.
 - **Split-Pane Coding Workspace:** Resizable problem & Monaco Editor panes, 4-language templates (`Python 3`, `JavaScript`, `Java`, `C++17`) with draft persistence, dark/light editor theme, formatting, copy, reset, fullscreen, and keyboard shortcuts (`Ctrl/Cmd + Enter` to Run, `Ctrl/Cmd + Shift + Enter` to Submit).
-- **Judge0 Execution Pipeline:** Separate `Run` (sample cases) and async non-blocking `Submit` (hidden test cases in isolated `ProblemTestCase` collection) with real-time Socket.io + polling status updates and duplicate-proof point/streak tracking.
+- **Sandboxed Execution Pipeline:** One throwaway container per submission (no network, read-only FS, memory/CPU/process limits, non-root). Verdicts: AC, WA, TLE, MLE, OLE, RE, CE. Separate `Run` (sample cases) and async non-blocking `Submit` (hidden test cases in isolated `ProblemTestCase` collection) with real-time Socket.io + polling status updates and duplicate-proof point/streak tracking.
 - **Analytics, Profile & Submissions:** Dashboard with Recharts 30-day activity chart, Easy/Medium/Hard breakdown, 12-week profile activity heatmap, language stats, and searchable submission history with source-code modal.
 - **Contests & Leaderboards:** Global, Weekly, and Monthly deduplicated leaderboards; server-timed contests (`upcoming`, `live`, `completed`), registration, countdown timers, and real-time Socket.io contest standings.
 - **Admin Console:** Platform metrics, user role & contest-manager approval management, problem & hidden test-case CRUD, and contest creation.
@@ -41,10 +41,15 @@ See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for system architecture, data
 
 ## Local Development Setup
 
+### 0. Code sandbox (needs Docker running)
+```bash
+docker build -t codeforge-sandbox:latest sandbox/
+```
+
 ### 1. Backend
 ```bash
 cd backend
-cp ../.env.example .env   # Configure MONGODB_URI, JWT secrets, and Judge0 credentials
+cp ../.env.example .env   # Configure MONGODB_URI and JWT secrets
 npm install
 npm run seed              # Optional: seeds admin@codeforge.dev + 10 starter LeetCode problems
 npm run dev
@@ -60,6 +65,8 @@ npm run dev
 ### 3. Tests & Linting
 ```bash
 cd backend && npm run lint && npm test
+cd backend && npm run test:sandbox      # real-Docker security & verdict tests
+cd backend && npm run verify:problems   # judge reference solutions against all test data
 cd frontend && npm run lint && npm run build
 ```
 

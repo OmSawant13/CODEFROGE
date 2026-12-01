@@ -53,6 +53,11 @@ const submissionSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // 0-based index of the first failing test case (null when accepted or not judged yet)
+    failedTestCase: {
+      type: Number,
+      default: null,
+    },
     compileOutput: {
       type: String,
       default: '',

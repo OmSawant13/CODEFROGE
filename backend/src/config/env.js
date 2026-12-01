@@ -24,11 +24,13 @@ const env = {
   rateLimitMaxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
   authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 20,
   submissionRateLimitMax: Number(process.env.SUBMISSION_RATE_LIMIT_MAX) || 30,
-  judge0ApiUrl: process.env.JUDGE0_API_URL || 'https://ce.judge0.com',
-  judge0ApiKey: process.env.JUDGE0_API_KEY || '',
-  judge0ApiHost: process.env.JUDGE0_API_HOST || '',
-  judge0PollIntervalMs: Number(process.env.JUDGE0_POLL_INTERVAL_MS) || 800,
-  judge0MaxPollAttempts: Number(process.env.JUDGE0_MAX_POLL_ATTEMPTS) || 20,
+  // Code execution sandbox (see backend/src/judge and sandbox/Dockerfile)
+  sandboxImage: process.env.SANDBOX_IMAGE || 'codeforge-sandbox:latest',
+  sandboxCpus: Number(process.env.SANDBOX_CPUS) || 1,
+  sandboxMinMemoryMb: Number(process.env.SANDBOX_MIN_MEMORY_MB) || 512,
+  sandboxPidsLimit: Number(process.env.SANDBOX_PIDS_LIMIT) || 128,
+  sandboxCompileTimeoutSec: Number(process.env.SANDBOX_COMPILE_TIMEOUT_SEC) || 20,
+  sandboxMaxOutputBytes: Number(process.env.SANDBOX_MAX_OUTPUT_BYTES) || 4 * 1024 * 1024,
 };
 
 function validateEnv() {

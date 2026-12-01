@@ -9,17 +9,9 @@ const {
 const { PROBLEM_POINTS } = require('../utils/constants');
 const { env } = require('../config/env');
 const AppError = require('../utils/AppError');
-const judge0Service = require('./judge0Service');
+const { judge } = require('../judge');
+const { normalizeOutput } = require('../judge/checker');
 const { emitToUser, emitToContest } = require('../config/socket');
-
-function normalizeOutput(output = '') {
-  return String(output)
-    .replace(/\r\n/g, '\n')
-    .split('\n')
-    .map((line) => line.trimEnd())
-    .join('\n')
-    .trim();
-}
 
 function isSameCalendarDay(a, b) {
   return (
@@ -49,71 +41,61 @@ async function runSampleTests({ problemId, language, sourceCode, customInput }) 
     throw new AppError('No sample test cases configured for this problem.', 400);
   }
 
-  const results = [];
-  let passedCount = 0;
-  let overallVerdict = 'Accepted';
-  let maxTimeMs = 0;
-  let maxMemoryKb = 0;
+  const outcome = await judge({
+    language,
+    sourceCode,
+    testCases: cases.map((tc) => ({ input: tc.input, expectedOutput: tc.expectedOutput })),
+    timeLimitSec: problem.timeLimit,
+    memoryLimitKb: problem.memoryLimit,
+    stopOnFirstFailure: false, // show every sample result in the editor
+  });
 
-  for (let i = 0; i < cases.length; i += 1) {
-    const tc = cases[i];
-    const exec = await judge0Service.submitAndPoll({
-      sourceCode,
-      language,
-      stdin: tc.input,
-      cpuTimeLimit: problem.timeLimit,
-      memoryLimit: problem.memoryLimit,
-    });
-
-    maxTimeMs = Math.max(maxTimeMs, exec.timeMs || 0);
-    maxMemoryKb = Math.max(maxMemoryKb, exec.memoryKb || 0);
-
-    let caseVerdict = exec.status;
-    let passed = false;
-
-    if (exec.status === 'Accepted') {
-      if (tc.expectedOutput === null) {
-        passed = true;
-      } else {
-        passed = normalizeOutput(exec.stdout) === normalizeOutput(tc.expectedOutput);
-        if (!passed) {
-          caseVerdict = 'Wrong Answer';
-        }
-      }
-    }
-
-    if (passed) {
-      passedCount += 1;
-    } else if (overallVerdict === 'Accepted') {
-      overallVerdict = caseVerdict;
-    }
-
-    results.push({
-      caseIndex: i + 1,
-      input: tc.input,
-      expectedOutput: tc.expectedOutput,
-      actualOutput: exec.stdout,
-      stderr: exec.stderr,
-      compileOutput: exec.compileOutput,
-      errorMessage: exec.errorMessage,
-      verdict: caseVerdict,
-      passed,
-      executionTime: exec.timeMs,
-      memoryUsed: exec.memoryKb,
-    });
-
-    if (caseVerdict === 'Compilation Error') {
-      break;
-    }
+  if (outcome.verdict === 'Compilation Error') {
+    return {
+      verdict: outcome.verdict,
+      passedTestCases: 0,
+      totalTestCases: cases.length,
+      executionTime: 0,
+      memoryUsed: 0,
+      compileOutput: outcome.compileOutput,
+      results: [
+        {
+          caseIndex: 1,
+          input: cases[0].input,
+          expectedOutput: cases[0].expectedOutput,
+          actualOutput: '',
+          stderr: '',
+          compileOutput: outcome.compileOutput,
+          errorMessage: '',
+          verdict: 'Compilation Error',
+          passed: false,
+          executionTime: 0,
+          memoryUsed: 0,
+        },
+      ],
+    };
   }
 
   return {
-    verdict: overallVerdict,
-    passedTestCases: passedCount,
+    verdict: outcome.verdict,
+    passedTestCases: outcome.passed,
     totalTestCases: cases.length,
-    executionTime: maxTimeMs,
-    memoryUsed: maxMemoryKb,
-    results,
+    executionTime: outcome.timeMs,
+    memoryUsed: outcome.memoryKb,
+    compileOutput: '',
+    results: outcome.cases.map((c, i) => ({
+      caseIndex: i + 1,
+      input: cases[i].input,
+      expectedOutput: cases[i].expectedOutput,
+      actualOutput: c.stdout,
+      stderr: c.stderr,
+      compileOutput: '',
+      errorMessage: c.status === 'ok' ? '' : c.verdict,
+      verdict: c.verdict,
+      passed: c.verdict === 'Accepted',
+      executionTime: c.timeMs,
+      memoryUsed: c.memoryKb,
+    })),
   };
 }
 
@@ -267,53 +249,50 @@ async function processSubmissionJob(submissionId) {
     testCases = problem.sampleTestCases || [];
   }
 
-  let passedCount = 0;
-  let maxTimeMs = 0;
-  let maxMemoryKb = 0;
-  let finalVerdict = 'Accepted';
-  let compileOutput = '';
-  let errorMessage = '';
-
-  for (const tc of testCases) {
-    const exec = await judge0Service.submitAndPoll({
-      sourceCode: submission.sourceCode,
+  let outcome;
+  try {
+    outcome = await judge({
       language: submission.language,
-      stdin: tc.input,
-      cpuTimeLimit: problem.timeLimit,
-      memoryLimit: problem.memoryLimit,
+      sourceCode: submission.sourceCode,
+      testCases,
+      timeLimitSec: problem.timeLimit,
+      memoryLimitKb: problem.memoryLimit,
+      stopOnFirstFailure: true, // like LeetCode/Codeforces: stop at the first failing test
     });
+  } catch (err) {
+    // Infrastructure failure (Docker down, image missing...), not the user's fault.
+    console.error(`Judge failed for submission ${submission._id}:`, err);
+    submission.verdict = 'Internal Error';
+    submission.errorMessage = 'The judge is temporarily unavailable. Please resubmit.';
+    await submission.save();
+    emitToUser(submission.userId, 'submission:update', {
+      submissionId: submission._id.toString(),
+      verdict: submission.verdict,
+    });
+    return;
+  }
 
-    maxTimeMs = Math.max(maxTimeMs, exec.timeMs || 0);
-    maxMemoryKb = Math.max(maxMemoryKb, exec.memoryKb || 0);
+  const finalVerdict = outcome.verdict;
+  const failedCase =
+    outcome.failedTestIndex === null ? null : outcome.cases[outcome.failedTestIndex];
 
-    if (exec.status === 'Compilation Error') {
-      finalVerdict = 'Compilation Error';
-      compileOutput = exec.compileOutput || exec.stderr || exec.errorMessage;
-      break;
-    }
-
-    if (exec.status !== 'Accepted') {
-      if (finalVerdict === 'Accepted') {
-        finalVerdict = exec.status;
-        errorMessage = exec.stderr || exec.errorMessage;
-      }
-      continue;
-    }
-
-    const matched = normalizeOutput(exec.stdout) === normalizeOutput(tc.expectedOutput);
-    if (matched) {
-      passedCount += 1;
-    } else if (finalVerdict === 'Accepted') {
-      finalVerdict = 'Wrong Answer';
-    }
+  // Hidden test data must never leak. In contests we show no program output at all, because
+  // printing the input to stderr would otherwise reveal hidden tests. In practice mode we
+  // show the first 1 KB of stderr so runtime errors are debuggable.
+  let errorMessage = '';
+  if (failedCase && failedCase.verdict !== 'Wrong Answer') {
+    errorMessage = submission.contestId
+      ? `${failedCase.verdict} on test ${outcome.failedTestIndex + 1}.`
+      : failedCase.stderr.slice(0, 1024) || `${failedCase.verdict} on test ${outcome.failedTestIndex + 1}.`;
   }
 
   submission.verdict = finalVerdict;
-  submission.passedTestCases = passedCount;
+  submission.passedTestCases = outcome.passed;
   submission.totalTestCases = testCases.length;
-  submission.executionTime = maxTimeMs;
-  submission.memoryUsed = maxMemoryKb;
-  submission.compileOutput = compileOutput;
+  submission.failedTestCase = outcome.failedTestIndex;
+  submission.executionTime = outcome.timeMs;
+  submission.memoryUsed = outcome.memoryKb;
+  submission.compileOutput = outcome.compileOutput;
   submission.errorMessage = errorMessage;
   await submission.save();
 

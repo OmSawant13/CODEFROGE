@@ -5,11 +5,22 @@ const app = require('./app');
 const { env, validateEnv } = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const { setIO } = require('./config/socket');
+const { isSandboxAvailable, reapOrphanSandboxes } = require('./judge/sandbox');
 
 async function startServer() {
   validateEnv();
   await connectDB();
   console.log('Connected to MongoDB');
+
+  if (await isSandboxAvailable()) {
+    const reaped = await reapOrphanSandboxes();
+    console.log(`Code sandbox ready${reaped ? ` (removed ${reaped} orphaned containers)` : ''}`);
+  } else {
+    console.warn(
+      'WARNING: code sandbox unavailable. Start Docker and run `npm run sandbox:build`; ' +
+        'Run/Submit will return Internal Error until then.'
+    );
+  }
 
   const server = http.createServer(app);
   const io = new Server(server, {

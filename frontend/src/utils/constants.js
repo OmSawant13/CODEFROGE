@@ -17,16 +17,18 @@ export const PROBLEM_CATEGORIES = [
 ];
 
 export const LANGUAGES = [
-  { id: 'python', label: 'Python 3', monacoLang: 'python' },
-  { id: 'javascript', label: 'JavaScript (Node.js)', monacoLang: 'javascript' },
-  { id: 'java', label: 'Java', monacoLang: 'java' },
-  { id: 'cpp17', label: 'C++17', monacoLang: 'cpp' },
+  { id: 'python', label: 'Python 3.11', monacoLang: 'python' },
+  { id: 'javascript', label: 'JavaScript (Node 18)', monacoLang: 'javascript' },
+  { id: 'java', label: 'Java 17', monacoLang: 'java' },
+  { id: 'cpp17', label: 'C++17 (GCC 12)', monacoLang: 'cpp' },
 ];
 
 export const VERDICT_OPTIONS = [
   'Accepted',
   'Wrong Answer',
   'Time Limit Exceeded',
+  'Memory Limit Exceeded',
+  'Output Limit Exceeded',
   'Runtime Error',
   'Compilation Error',
   'Internal Error',

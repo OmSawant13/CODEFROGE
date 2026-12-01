@@ -39,6 +39,8 @@ const VERDICTS = [
   'Accepted',
   'Wrong Answer',
   'Time Limit Exceeded',
+  'Memory Limit Exceeded',
+  'Output Limit Exceeded',
   'Runtime Error',
   'Compilation Error',
   'Internal Error',

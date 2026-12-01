@@ -1152,7 +1152,7 @@ export default function ProblemWorkspacePage() {
                 <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-3 py-1 font-mono text-[11px] text-content-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                    <span className="text-content-secondary">Judge0 Sandbox: Online</span>
+                    <span className="text-content-secondary">Sandbox</span>
                     <span className="hidden sm:inline">· UTF-8 · Tab Size: 2</span>
                   </span>
                   <span>
@@ -1319,7 +1319,7 @@ export default function ProblemWorkspacePage() {
                           <Clock className="h-4 w-4 animate-spin" />
                           <span>
                             {running
-                              ? 'Executing via Judge0...'
+                              ? 'Running in sandbox...'
                               : `Evaluating hidden test cases (${submitResult?.verdict || 'Pending'})...`}
                           </span>
                         </div>

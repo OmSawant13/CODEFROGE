@@ -3,7 +3,7 @@ const bcrypt = require('bcrypt');
 const app = require('../src/app');
 const { User, Submission, Problem } = require('../src/models');
 const { ROLES } = require('../src/utils/constants');
-const judge0Service = require('../src/services/judge0Service');
+const executor = require('../src/judge/executor');
 const { processSubmissionJob } = require('../src/services/submissionService');
 
 describe('Phase 5 & 6: Contests, Leaderboards, Stats & Discussions', () => {
@@ -83,11 +83,9 @@ describe('Phase 5 & 6: Contests, Leaderboards, Stats & Discussions', () => {
     expect(regRes.status).toBe(201);
 
     // Submit accepted solution in contest
-    jest.spyOn(judge0Service, 'submitAndPoll').mockResolvedValueOnce({
-      status: 'Accepted',
-      stdout: '42\n',
-      timeMs: 10,
-      memoryKb: 3000,
+    jest.spyOn(executor, 'execute').mockResolvedValueOnce({
+      compileError: null,
+      runs: [{ status: 'ok', stdout: '42\n', stderr: '', exitCode: 0, timeMs: 10, memoryKb: 3000 }],
     });
 
     const subRes = await request(app)
