@@ -346,11 +346,59 @@ export default function ProblemWorkspacePage() {
         e.preventDefault();
         if (e.shiftKey) handleSubmit();
         else handleRun();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "'") {
+        e.preventDefault();
+        setConsoleTab((prev) => (prev === 'testcase' ? 'result' : 'testcase'));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleRun, handleSubmit]);
+
+  const handleBeforeMount = (monaco) => {
+    monaco.editor.defineTheme('codeforge-dark', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '71717a', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'ffa116', fontStyle: 'bold' },
+        { token: 'number', foreground: 'fbbf24' },
+        { token: 'string', foreground: 'fcd34d' },
+        { token: 'type', foreground: 'e4e4e7' },
+      ],
+      colors: {
+        'editor.background': '#141417',
+        'editor.foreground': '#eff1f6',
+        'editor.lineHighlightBackground': '#1f1f24',
+        'editorCursor.foreground': '#ffa116',
+        'editorLineNumber.foreground': '#52525b',
+        'editorLineNumber.activeForeground': '#ffa116',
+        'editor.selectionBackground': '#ffa11630',
+        'editorGutter.background': '#141417',
+      },
+    });
+
+    monaco.editor.defineTheme('codeforge-cream', {
+      base: 'vs',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '7c7265', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'b45309', fontStyle: 'bold' },
+        { token: 'number', foreground: 'd97706' },
+        { token: 'string', foreground: '92400e' },
+      ],
+      colors: {
+        'editor.background': '#faf6ee',
+        'editor.foreground': '#1f1a14',
+        'editor.lineHighlightBackground': '#efe9dc',
+        'editorCursor.foreground': '#d97706',
+        'editorLineNumber.foreground': '#9c9284',
+        'editorLineNumber.activeForeground': '#b45309',
+        'editor.selectionBackground': '#d9770628',
+        'editorGutter.background': '#faf6ee',
+      },
+    });
+  };
 
   const startHorizontalResize = (e) => {
     e.preventDefault();
@@ -871,15 +919,47 @@ export default function ProblemWorkspacePage() {
                 )}
 
                 {leftTab === 'editorial' && (
-                  <div role="tabpanel" className="cf-fade-up space-y-4">
-                    <h2 className="text-base font-semibold text-content-primary">
-                      Solution Editorial
-                    </h2>
+                  <div role="tabpanel" className="cf-fade-up space-y-5">
+                    <div className="flex items-center justify-between border-b border-border-subtle pb-3">
+                      <div>
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-accent">
+                          Back-of-the-Book Solution Guide
+                        </span>
+                        <h2 className="mt-0.5 text-base font-bold text-content-primary">
+                          {problem.title} — Walkthrough &amp; Proof
+                        </h2>
+                      </div>
+                      <DifficultyBadge difficulty={problem.difficulty} />
+                    </div>
+
+                    {(problem.expectedTimeComplexity || problem.expectedSpaceComplexity) && (
+                      <div className="grid grid-cols-2 gap-3 rounded-lg border border-border-subtle bg-surface p-3 font-mono text-xs">
+                        <div>
+                          <span className="block text-[10px] uppercase text-content-muted">
+                            Optimal Time
+                          </span>
+                          <span className="mt-0.5 block font-semibold text-accent">
+                            {problem.expectedTimeComplexity || '—'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] uppercase text-content-muted">
+                            Optimal Space
+                          </span>
+                          <span className="mt-0.5 block font-semibold text-content-primary">
+                            {problem.expectedSpaceComplexity || '—'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
                     {problem.editorial ? (
-                      <FormattedText
-                        text={problem.editorial}
-                        className="text-sm text-content-secondary"
-                      />
+                      <div className="rounded-lg border border-border-subtle bg-surface p-4">
+                        <FormattedText
+                          text={problem.editorial}
+                          className="text-sm text-content-secondary"
+                        />
+                      </div>
                     ) : (
                       <p className="text-sm text-content-muted">
                         No editorial published for this problem yet.
@@ -1042,7 +1122,8 @@ export default function ProblemWorkspacePage() {
                   <Editor
                     height="100%"
                     language={langObj.monacoLang}
-                    theme={appTheme === 'dark' ? 'vs-dark' : 'light'}
+                    theme={appTheme === 'dark' ? 'codeforge-dark' : 'codeforge-cream'}
+                    beforeMount={handleBeforeMount}
                     value={currentCode}
                     onChange={handleCodeChange}
                     onMount={(editor) => {
@@ -1364,6 +1445,12 @@ export default function ProblemWorkspacePage() {
                   <div className="hidden items-center gap-3 text-[11px] text-content-muted sm:flex">
                     <span>
                       Shortcuts:{' '}
+                      <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
+                        Ctrl+&apos;
+                      </kbd>{' '}
+                      Console
+                    </span>
+                    <span>
                       <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
                         Ctrl+Enter
                       </kbd>{' '}

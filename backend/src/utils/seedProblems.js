@@ -11,7 +11,7 @@ const SEED_PROBLEMS = [
     difficulty: 'Easy',
     tags: ['Arrays', 'Hash Maps'],
     description:
-      'Given an array of integers `nums` and an integer `target`, print the 0-based indices of the two numbers such that they add up to `target`.\n\nYou may assume that each input has exactly one solution, and you may not use the same element twice. Print the two indices separated by a single space in ascending order.',
+      'Suppose you are building a ledger reconciliation tool and need to locate two distinct transactions whose values sum exactly to a target audit amount.\n\nGiven an array of integers `nums` and an integer `target`, print the 0-based indices of the two numbers such that they add up to `target`. Each input is guaranteed to have **exactly one** valid pair, and you may not use the same element twice. Print the two indices in ascending order.',
     inputFormat:
       'First line: two integers `n` and `target`.\nSecond line: `n` space-separated integers representing `nums`.',
     outputFormat: 'Two space-separated integers `i j` (0-based indices with `i < j`).',
@@ -36,7 +36,7 @@ const SEED_PROBLEMS = [
     expectedTimeComplexity: 'O(n)',
     expectedSpaceComplexity: 'O(n)',
     editorial:
-      'Use a hash map storing `{ value: index }`. As you iterate from left to right, compute `complement = target - nums[i]`. If `complement` already exists in the map, return `[map[complement], i]`.',
+      '**1. Brute-Force Approach (O(n²))**\nCheck every pair `(i, j)` with `i < j` and test whether `nums[i] + nums[j] == target`. On `n = 10^5`, this requires roughly `5 * 10^9` operations and triggers Time Limit Exceeded.\n\n**2. Key Insight**\nWhile scanning element `x = nums[i]`, we already know the exact partner value we need: `complement = target - x`. Instead of searching forward with an inner loop, ask a hash map in `O(1)` average time whether `complement` appeared earlier.\n\n**3. Step-by-Step Dry Run (`nums = [2, 7, 11, 15], target = 9`)**\n- `i = 0, x = 2`: Need `9 - 2 = 7` (not in map). Store `seen[2] = 0`.\n- `i = 1, x = 7`: Need `9 - 7 = 2` (found at index `0`!). Print `0 1`.\n\n**4. Common Pitfalls**\nAlways check the map **before** inserting `nums[i]` so the same index cannot pair with itself when `target = 2 * nums[i]`.',
     starterCode: {
       python: `import sys
 
@@ -146,7 +146,7 @@ int main() {
     difficulty: 'Easy',
     tags: ['Strings', 'Stacks'],
     description:
-      'Given a string `s` containing just the characters `(`, `)`, `{`, `}`, `[` and `]`, determine if the input string is valid.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the correct order.\n3. Every close bracket has a corresponding open bracket of the same type.',
+      'Compilers and expression parsers rely on balanced delimiters before evaluating code. Given a string `s` containing just the characters `(`, `)`, `{`, `}`, `[` and `]`, determine whether every opening bracket is properly closed.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the exact reverse order they were opened (LIFO).\n3. Every closing bracket has a matching opening bracket.',
     inputFormat: 'A single line containing string `s`.',
     outputFormat: 'Print `true` if valid, otherwise `false`.',
     constraints: ['1 <= s.length <= 10^4', "s consists of parentheses only '()[]{}'."],
@@ -157,7 +157,7 @@ int main() {
     expectedTimeComplexity: 'O(n)',
     expectedSpaceComplexity: 'O(n)',
     editorial:
-      'Push opening brackets onto a stack. When encountering a closing bracket, check that the stack is non-empty and its top matches the corresponding opening bracket.',
+      '**1. Key Insight**\nThe most recently opened unmatched bracket must always be the very next bracket closed—a textbook Last-In-First-Out (`Stack`) invariant.\n\n**2. Algorithm**\n- Push every `(`, `[`, `{` onto a stack.\n- On a closing bracket `)`, `]`, `}`, verify the stack is non-empty and its top matches the corresponding opener; otherwise return `false`.\n- After scanning the full string, return `true` only if the stack is empty.\n\n**3. Common Pitfalls**\nForgetting to check `stack.empty()` at the end lets unclosed openers like `"((("` falsely pass.',
     starterCode: {
       python: `import sys
 
@@ -207,7 +207,7 @@ int main() {
     difficulty: 'Easy',
     tags: ['Arrays', 'Binary Search'],
     description:
-      'Given a sorted array of distinct integers `nums` in ascending order and a `target` integer, print the 0-based index of `target` if it exists in `nums`, or `-1` otherwise. You must write an algorithm with `O(log n)` runtime complexity.',
+      'Imagine searching a sorted index of timestamps or book pages: checking every entry linearly takes `O(n)` time, whereas halving the remaining search space at every comparison locates any entry in logarithmic steps.\n\nGiven a sorted array of distinct integers `nums` in ascending order and a `target` integer, print the 0-based index of `target` if it exists in `nums`, or `-1` otherwise. Your solution must run in **O(log n)** time.',
     inputFormat: 'First line: `n` and `target`.\nSecond line: `n` sorted integers.',
     outputFormat: 'Single integer: index or `-1`.',
     constraints: ['1 <= n <= 10^5', '-10^9 <= nums[i], target <= 10^9'],
@@ -218,7 +218,7 @@ int main() {
     expectedTimeComplexity: 'O(log n)',
     expectedSpaceComplexity: 'O(1)',
     editorial:
-      'Maintain two pointers `left = 0` and `right = n - 1`, checking `mid = left + (right - left) // 2` at each step.',
+      '**1. Naive Approach (O(n))**\nScanning left-to-right ignores the sorted invariant and fails the `O(log n)` requirement.\n\n**2. Key Insight (Halving Invariant)**\nMaintain a closed search interval `[left, right]` initialized to `[0, n - 1]`. Inspecting the middle index `mid = left + (right - left) // 2` eliminates half of the remaining elements on each comparison:\n- If `nums[mid] == target`, return `mid`.\n- If `nums[mid] < target`, discard `[left, mid]` by setting `left = mid + 1`.\n- If `nums[mid] > target`, discard `[mid, right]` by setting `right = mid - 1`.\n\n**3. Step-by-Step Trace (`nums = [-1, 0, 3, 5, 9, 12], target = 9`)**\n- Step 1: `left=0, right=5 -> mid=2` (`nums[2]=3 < 9`) -> `left = 3`.\n- Step 2: `left=3, right=5 -> mid=4` (`nums[4]=9 == 9`) -> Found at index `4`.\n\n**4. Common Pitfalls**\nUse `left <= right` (closed interval) so a 1-element remaining range `[k, k]` is still checked, and compute `left + (right - left) / 2` to avoid 32-bit integer overflow in C++/Java.',
     starterCode: {
       python: `import sys
 data = sys.stdin.read().split()
@@ -713,11 +713,19 @@ async function seedDatabase() {
     console.log(`Created seed admin user: ${admin.email}`);
   }
 
+  const refreshExisting = process.argv.includes('--refresh');
   let createdCount = 0;
+  let updatedCount = 0;
   for (const item of SEED_PROBLEMS) {
     const { hiddenTestCases, ...problemFields } = item;
     const exists = await Problem.findOne({ slug: problemFields.slug });
-    if (exists) continue;
+    if (exists) {
+      if (refreshExisting) {
+        await Problem.updateOne({ _id: exists._id }, { $set: problemFields });
+        updatedCount += 1;
+      }
+      continue;
+    }
 
     const problem = await Problem.create({
       ...problemFields,
@@ -739,7 +747,7 @@ async function seedDatabase() {
     createdCount += 1;
   }
 
-  console.log(`Seed complete: ${createdCount} new problems inserted.`);
+  console.log(`Seed complete: ${createdCount} inserted, ${updatedCount} refreshed.`);
   await disconnectDB();
 }
 
