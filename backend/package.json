@@ -10,7 +10,7 @@
     "test": "NODE_ENV=test jest --runInBand",
     "lint": "eslint src tests",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\"",
-    "test:sandbox": "NODE_ENV=test SANDBOX_IT=1 jest --runInBand tests/sandbox.integration.test.js",
+    "test:sandbox": "NODE_ENV=test SANDBOX_IT=1 jest --runInBand tests/sandbox.integration.test.js tests/harness.integration.test.js tests/harness.special.integration.test.js tests/harness.types.integration.test.js",
     "sandbox:build": "docker build -t codeforge-sandbox:latest ../sandbox",
     "problems:build": "node problems/build.js"
   },

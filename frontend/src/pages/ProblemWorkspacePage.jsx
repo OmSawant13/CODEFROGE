@@ -1304,12 +1304,12 @@ export default function ProblemWorkspacePage() {
                             className="mb-1 block font-mono text-[11px] text-content-muted"
                           >
                             {problem.signature
-                              ? `Custom input: one JSON value per line (${problem.signature.params.map((p) => p.name).join(', ')})`
+                              ? `Custom input: one JSON value per line (${problem.signature.kind === 'design' ? 'operations, arguments' : problem.signature.params.map((p) => p.name).join(', ')})`
                               : 'Custom input'}
                           </label>
                           <textarea
                             id="custom-stdin"
-                            rows={Math.max(3, (problem.signature?.params.length || 0) + 1)}
+                            rows={Math.max(3, (problem.signature?.params?.length || 2) + 1)}
                             value={customInput}
                             onChange={(e) => setCustomInput(e.target.value)}
                             placeholder={

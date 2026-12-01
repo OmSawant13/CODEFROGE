@@ -32,17 +32,40 @@ function decorateRun(run, ctx) {
   if (run.status === 'ok' && parsed.result === null) {
     // Exited cleanly but the driver never printed a result: the code called exit() itself.
     decorated.status = 're';
-    decorated.stderr = `${stderr}\nYour program exited before ${ctx.signature.functionName} returned. Remove exit() / sys.exit() / process.exit().`.trim();
+    decorated.stderr = `${stderr}\nYour program exited before ${ctx.signature.functionName || ctx.signature.className} returned. Remove exit() / sys.exit() / process.exit().`.trim();
   }
   return decorated;
 }
 
-function verdictFor(run, testCase, signature) {
+/**
+ * Problems with several correct answers (any peak, any valid ordering...) ship a checker:
+ * the source of a JS function (args, output, expected) => boolean, written by the problem
+ * author and stored with the problem. `expected` is the reference solution's answer.
+ */
+const checkerCache = new Map();
+function compileChecker(source) {
+  if (!checkerCache.has(source)) {
+    checkerCache.set(source, new Function(`return (${source});`)());
+  }
+  return checkerCache.get(source);
+}
+
+function runChecker(source, run, testCase) {
+  try {
+    const args = String(testCase.input).split('\n').map((l) => JSON.parse(l));
+    return Boolean(compileChecker(source)(args, JSON.parse(run.output), JSON.parse(testCase.expectedOutput)));
+  } catch {
+    return false;
+  }
+}
+
+function verdictFor(run, testCase, signature, checker = null) {
   if (run.status !== 'ok') return VERDICT_BY_STATUS[run.status] || 'Internal Error';
   if (testCase.expectedOutput === null || testCase.expectedOutput === undefined) return 'Accepted';
-  const ok = signature
-    ? jsonOutputsMatch(run.output, testCase.expectedOutput, signature.compareMode || 'exact')
-    : outputsMatch(run.stdout, testCase.expectedOutput);
+  let ok;
+  if (signature && checker) ok = runChecker(checker, run, testCase);
+  else if (signature) ok = jsonOutputsMatch(run.output, testCase.expectedOutput, signature.compareMode || 'exact');
+  else ok = outputsMatch(run.stdout, testCase.expectedOutput);
   return ok ? 'Accepted' : 'Wrong Answer';
 }
 
@@ -54,6 +77,7 @@ async function judge({
   memoryLimitKb,
   stopOnFirstFailure = false,
   signature = null,
+  checker = null,
 }) {
   const ctx = { signature, language, lineOffset: 0, userLineCount: 0 };
   let program = sourceCode;
@@ -71,7 +95,7 @@ async function judge({
     timeLimitSec,
     memoryLimitKb,
     shouldStop: stopOnFirstFailure
-      ? (run, i) => verdictFor(decorateRun(run, ctx), testCases[i], signature) !== 'Accepted'
+      ? (run, i) => verdictFor(decorateRun(run, ctx), testCases[i], signature, checker) !== 'Accepted'
       : undefined,
   });
 
@@ -92,7 +116,7 @@ async function judge({
 
   const cases = result.runs.map((raw, i) => {
     const run = decorateRun(raw, ctx);
-    return { ...run, verdict: verdictFor(run, testCases[i], signature) };
+    return { ...run, verdict: verdictFor(run, testCases[i], signature, checker) };
   });
 
   const firstFailure = cases.findIndex((c) => c.verdict !== 'Accepted');

@@ -27,7 +27,7 @@ function isYesterday(prev, curr) {
 }
 
 async function runSampleTests({ problemId, language, sourceCode, customInput }) {
-  const problem = await Problem.findOne({ _id: problemId, isPublished: true }).lean();
+  const problem = await Problem.findOne({ _id: problemId, isPublished: true }).select('+checker').lean();
   if (!problem) {
     throw new AppError('Problem not found.', 404);
   }
@@ -48,6 +48,7 @@ async function runSampleTests({ problemId, language, sourceCode, customInput }) 
     timeLimitSec: problem.timeLimit,
     memoryLimitKb: problem.memoryLimit,
     signature: problem.signature || null,
+    checker: problem.checker || null,
     stopOnFirstFailure: false, // show every sample result in the editor
   });
 
@@ -231,7 +232,7 @@ async function processSubmissionJob(submissionId) {
   );
   if (!submission) return;
 
-  const problem = await Problem.findById(submission.problemId).lean();
+  const problem = await Problem.findById(submission.problemId).select('+checker').lean();
   if (!problem) {
     submission.verdict = 'Internal Error';
     submission.errorMessage = 'Problem no longer exists.';
@@ -262,6 +263,7 @@ async function processSubmissionJob(submissionId) {
       timeLimitSec: problem.timeLimit,
       memoryLimitKb: problem.memoryLimit,
       signature: problem.signature || null,
+      checker: problem.checker || null,
       stopOnFirstFailure: true, // like LeetCode/Codeforces: stop at the first failing test
     });
   } catch (err) {

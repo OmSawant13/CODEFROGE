@@ -45,11 +45,11 @@ async function listProblems(queryParams, user = null) {
     filter._id = { $nin: Array.from(solvedSet) };
   }
 
-  let sortStage = { createdAt: 1 };
+  let sortStage = { order: 1, createdAt: 1 };
   if (queryParams.sort === 'difficulty_asc') {
-    sortStage = { difficultyRank: 1, createdAt: 1 };
+    sortStage = { difficultyRank: 1, order: 1 };
   } else if (queryParams.sort === 'difficulty_desc') {
-    sortStage = { difficultyRank: -1, createdAt: 1 };
+    sortStage = { difficultyRank: -1, order: 1 };
   } else if (queryParams.sort === 'acceptance_desc') {
     sortStage = { acceptanceRate: -1, createdAt: 1 };
   } else if (queryParams.sort === 'acceptance_asc') {
@@ -92,6 +92,11 @@ async function listProblems(queryParams, user = null) {
           sampleTestCases: 0,
           examples: 0,
           difficultyRank: 0,
+          // Aggregations ignore select:false on the schema, so hide author-only fields here too.
+          checker: 0,
+          signature: 0,
+          hints: 0,
+          constraints: 0,
         },
       },
     ];
@@ -103,7 +108,7 @@ async function listProblems(queryParams, user = null) {
   } else {
     [problems, total] = await Promise.all([
       Problem.find(filter)
-        .select('title slug difficulty tags acceptanceRate totalSubmissions acceptedSubmissions isPublished createdAt')
+        .select('title slug difficulty tags acceptanceRate totalSubmissions acceptedSubmissions isPublished createdAt order pathDay pathTopic')
         .sort(sortStage)
         .skip(skip)
         .limit(limit)

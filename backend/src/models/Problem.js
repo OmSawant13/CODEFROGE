@@ -97,12 +97,32 @@ const problemSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: null,
     },
+    // Optional custom checker for problems with several correct answers: source of a JS
+    // function (args, output, expected) => boolean. Never sent to clients.
+    checker: {
+      type: String,
+      default: '',
+      select: false,
+    },
     hints: {
       type: [String],
       default: [],
     },
     // Link to the original problem this one is based on (statements are written independently).
     leetcodeUrl: {
+      type: String,
+      default: '',
+    },
+    // Position in the study path (lower first) and the day/topic it belongs to.
+    order: {
+      type: Number,
+      default: 10000,
+    },
+    pathDay: {
+      type: Number,
+      default: null,
+    },
+    pathTopic: {
       type: String,
       default: '',
     },
@@ -158,6 +178,7 @@ const problemSchema = new mongoose.Schema(
 );
 
 problemSchema.index({ difficulty: 1, tags: 1 });
+problemSchema.index({ order: 1 });
 problemSchema.index({ title: 'text', tags: 'text' });
 
 module.exports = mongoose.model('Problem', problemSchema);

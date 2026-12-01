@@ -100,3 +100,44 @@ Also added: a retry when `docker exec` itself fails (no measurement at all). Re-
 - *How do you know your expected outputs are right?* They're computed by a reference solution in the same sandbox, and statement examples are cross-checked.
 - *How do you catch O(n²) solutions?* Seeded generators produce max-constraint inputs; the time limit does the rest.
 - *What broke when you ran multiple processes against one Docker daemon?* The startup cleanup (see section 3).
+
+---
+
+## 6. The full problem set (175 problems)
+
+All 175 problems from the 60-day placement sheet are in `backend/problems/set/`, grouped by topic:
+
+| File | Topics | Problems |
+|---|---|---|
+| `01-basics-hashing-two-pointers.js` | basics, hashing, two pointers | 21 |
+| `02-sliding-window-prefix-kadane.js` | sliding window, prefix sums, Kadane | 22 |
+| `03-linked-lists-intervals-stacks.js` | linked lists, intervals, stacks | 22 |
+| `04-binary-search-heaps.js` | binary search, heaps | 21 |
+| `05-recursion-backtracking-trees.js` | recursion, backtracking, trees | 27 |
+| `06-graphs.js` | DFS/BFS, grids, topo sort, Dijkstra, Bellman-Ford, MST | 17 |
+| `07-dynamic-programming-bits-greedy.js` | DP, bits, greedy | 19 |
+| `08-mock-rounds.js` | mixed interview problems | 16 |
+| single files | the original 10 | 10 |
+
+51 Easy, 108 Medium, 16 Hard; 1,134 hidden tests. `problems/path.js` holds the study order (day + topic); the problem list sorts by it by default.
+
+### Harness features added for the full set
+| Feature | Used by | How it works |
+|---|---|---|
+| **Design problems** (`kind: 'design'`) | Min Stack, LRU Cache, Kth Largest in a Stream, Implement Queue, Range Sum Query | Input is LeetCode's `["Cls","op",...]` + `[[args],...]`. Python/JS dispatch dynamically; Java/C++ get a generated `switch`/`if` per method with typed argument conversion. |
+| **Hidden params** | cycle `pos`, `skipA/skipB`, `bad` | Read from the input to build the structure, never passed to the user. |
+| **Cycles / shared tails** (`cycle`, `joinTo`) | Linked List Cycle I/II, Intersection of Two Lists | The driver keeps an array of nodes so it can link the tail or splice two lists. |
+| **Node references** (`TreeNodeRef`) | both LCA problems | Input gives a value; the driver finds that node in the tree and passes the node. |
+| **`returnAs: 'val' / 'index'`** | LCA, Intersection, Cycle II | Returned node judged by its value or its index in the original list. |
+| **Judge API** (`api: 'isBadVersion'`) | First Bad Version | Python/C++ global, Java parent class `VersionControl`, JS curried `solution(isBadVersion)`, all as on LeetCode. |
+| **Graph nodes** (`GraphNode`) | Clone Graph | Built from an adjacency list; the output is re-serialised and rejected if any original node is returned. |
+| **`alsoReturnParam`** | Remove Element, Remove Duplicates | Output is `[k, arrayAfter]` so both are judged. |
+| **Custom checkers** | Find Peak, Course Schedule II, Reorganize String, Sudoku, Gas Station, ... | A self-contained JS function `(args, output, expected) => bool` stored with the problem (never sent to the browser). Used when many answers are correct. |
+
+### Bugs caught while writing the set
+- **Unfair overflow:** Python has big integers, Java/C++ don't. Three generators produced answers above 2³¹ (Product Except Self, Evaluate RPN, Decode Ways) even though the statements promise 32-bit values. Every build now gets scanned for that.
+- **Checkers can't use helpers.** They're stored as source text, so a checker that called a function defined elsewhere in the file failed at build time. The build caught it.
+- **Leaked author data:** the difficulty-sorted list uses a MongoDB aggregation, and aggregations ignore `select: false`. The checker field would have reached the browser. It's now excluded explicitly.
+
+### Tests
+`npm run test:sandbox` now runs 97 real-Docker tests, including every special feature and every new type, in all 4 languages.

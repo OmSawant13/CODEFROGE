@@ -1,4 +1,4 @@
-const { TYPES, usesType } = require('./types');
+const { TYPES, usesType, isDesign, visibleParams } = require('./types');
 
 // One line, so user code starts on line 2. Users may add their own imports below it.
 const PRELUDE = 'import java.util.*; import java.util.function.*; import java.util.stream.*; import java.io.*; import java.math.*;\n';
@@ -24,6 +24,7 @@ const CONVERTERS = {
   'list<list<int>>': 'toIntListList',
   'list<list<string>>': 'toStrListList',
   ListNode: 'toListNode',
+  'ListNode[]': 'toListNodeArr',
   TreeNode: 'toTree',
 };
 
@@ -38,6 +39,7 @@ class TreeNode {
     TreeNode(int val, TreeNode left, TreeNode right) { this.val = val; this.left = left; this.right = right; }
 }
 final class RL {
+    static int badVersion = 0;
     private final String s; private int i = 0;
     private RL(String s) { this.s = s; }
     static Object parse(String text) { RL p = new RL(text.trim()); Object v = p.value(); return v; }
@@ -82,6 +84,13 @@ final class RL {
     static List<String> toStrList(Object o) { List<String> r = new ArrayList<>(); for (Object x : L(o)) r.add(toStr(x)); return r; }
     static List<List<Integer>> toIntListList(Object o) { List<List<Integer>> r = new ArrayList<>(); for (Object x : L(o)) r.add(toIntList(x)); return r; }
     static List<List<String>> toStrListList(Object o) { List<List<String>> r = new ArrayList<>(); for (Object x : L(o)) r.add(toStrList(x)); return r; }
+    static ListNode[] toNodes(Object o) { List<Object> l = L(o); ListNode[] ns = new ListNode[l.size()];
+        for (int k = 0; k < ns.length; k++) ns[k] = new ListNode(toInt(l.get(k)));
+        for (int k = 0; k + 1 < ns.length; k++) ns[k].next = ns[k + 1]; return ns; }
+    static TreeNode findTree(TreeNode root, int val) { ArrayDeque<TreeNode> st = new ArrayDeque<>(); if (root != null) st.push(root);
+        while (!st.isEmpty()) { TreeNode n = st.pop(); if (n.val == val) return n; if (n.right != null) st.push(n.right); if (n.left != null) st.push(n.left); }
+        return null; }
+    static ListNode[] toListNodeArr(Object o) { List<Object> l = L(o); ListNode[] a = new ListNode[l.size()]; for (int k = 0; k < a.length; k++) a[k] = toListNode(l.get(k)); return a; }
     static ListNode toListNode(Object o) { ListNode head = new ListNode(), cur = head; for (Object x : L(o)) { cur.next = new ListNode(toInt(x)); cur = cur.next; } return head.next; }
     static TreeNode toTree(Object o) {
         List<Object> v = L(o); if (v.isEmpty() || v.get(0) == null) return null;
@@ -132,37 +141,164 @@ final class RL {
 }
 `;
 
-function build(userCode, sig) {
-  // LeetCode's Java starter is "class Solution"; a public class would clash with Main.
-  const code = userCode.replace(/\bpublic\s+class\s+Solution\b/, 'class Solution').replace(/\s+$/, '');
-  const decls = sig.params
-    .map((p, i) => `        ${TYPES[p.type].java} a${i} = RL.${CONVERTERS[p.type]}(RL.parse(lines.length > ${i} ? lines[${i}] : "null"));`)
-    .join('\n');
-  const args = sig.params.map((_, i) => `a${i}`).join(', ');
-  const call =
-    sig.returnType === 'void'
-      ? `        sol.${sig.functionName}(${args});\n        Object result = a${sig.params.findIndex((p) => p.name === sig.outputParam)};`
-      : `        Object result = sol.${sig.functionName}(${args});`;
-  const main = `
-public class Main {
-    public static void main(String[] argv) throws Exception {
-        String[] lines = new String(System.in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\n", -1);
-${decls}
-        Solution sol = new Solution();
-${call}
-        System.out.flush();
-        String out = (result == null && ${sig.returnType === 'ListNode' || sig.returnType === 'TreeNode'}) ? "[]" : RL.ser(result);
-        System.out.print("\\n__RL_RESULT__ " + out + "\\n");
-        System.out.flush();
+
+const GRAPH_SUPPORT = `
+class Node {
+    public int val;
+    public List<Node> neighbors;
+    public Node() { val = 0; neighbors = new ArrayList<Node>(); }
+    public Node(int _val) { val = _val; neighbors = new ArrayList<Node>(); }
+    public Node(int _val, ArrayList<Node> _neighbors) { val = _val; neighbors = _neighbors; }
+}
+final class RLG {
+    static Node[] toGraph(Object o) { List<Object> adj = RL.L(o); Node[] ns = new Node[adj.size()];
+        for (int k = 0; k < ns.length; k++) ns[k] = new Node(k + 1);
+        for (int k = 0; k < ns.length; k++) for (Object x : RL.L(adj.get(k))) ns[k].neighbors.add(ns[RL.toInt(x) - 1]);
+        return ns; }
+    static String ser(Node root, Node[] originals) {
+        if (root == null) return "[]";
+        Set<Node> orig = Collections.newSetFromMap(new IdentityHashMap<>()); orig.addAll(Arrays.asList(originals));
+        Set<Node> seen = Collections.newSetFromMap(new IdentityHashMap<>()); List<Node> order = new ArrayList<>();
+        ArrayDeque<Node> q = new ArrayDeque<>(); q.add(root); seen.add(root);
+        while (!q.isEmpty()) { Node n = q.poll(); order.add(n); for (Node m : n.neighbors) if (seen.add(m)) q.add(m); }
+        for (Node n : order) if (orig.contains(n)) return "\\"returned the original nodes instead of a copy\\"";
+        order.sort((x, y) -> Integer.compare(x.val, y.val));
+        StringBuilder sb = new StringBuilder("[");
+        for (int k = 0; k < order.size(); k++) { if (k > 0) sb.append(','); sb.append('[');
+            List<Node> nb = order.get(k).neighbors; for (int t = 0; t < nb.size(); t++) { if (t > 0) sb.append(','); sb.append(nb.get(t).val); }
+            sb.append(']'); }
+        return sb.append(']').toString();
     }
 }
 `;
-  return { source: PRELUDE + code + '\n' + SUPPORT + main, lineOffset: 1 };
+
+const API_SUPPORT = {
+  isBadVersion: `
+class VersionControl {
+    boolean isBadVersion(int version) { return version >= RL.badVersion; }
+}
+`,
+};
+
+const READ_LINES =
+  '        String[] lines = new String(System.in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\\\n", -1);';
+const EMIT = (expr) => `        System.out.flush();
+        System.out.print("\\n__RL_RESULT__ " + ${expr} + "\\n");
+        System.out.flush();`;
+
+const conv = (type, expr) => `RL.${CONVERTERS[type]}(${expr})`;
+
+function designMain(sig) {
+  const ctor = sig.constructorParams || [];
+  const cases = [
+    `                case "${sig.className}": obj = new ${sig.className}(${ctor.map((p, i) => conv(p.type, `a.get(${i})`)).join(', ')}); sb.append("null"); break;`,
+    ...sig.methods.map((m) => {
+      const call = `obj.${m.name}(${m.params.map((p, i) => conv(p.type, `a.get(${i})`)).join(', ')})`;
+      return m.returnType === 'void'
+        ? `                case "${m.name}": ${call}; sb.append("null"); break;`
+        : `                case "${m.name}": sb.append(RL.ser(${call})); break;`;
+    }),
+  ].join('\n');
+  return `
+public class Main {
+    public static void main(String[] argv) throws Exception {
+${READ_LINES}
+        List<Object> ops = RL.L(RL.parse(lines[0])); List<Object> argss = RL.L(RL.parse(lines[1]));
+        StringBuilder sb = new StringBuilder("["); ${sig.className} obj = null;
+        for (int k = 0; k < ops.size(); k++) {
+            List<Object> a = RL.L(argss.get(k)); if (k > 0) sb.append(',');
+            String op = (String) ops.get(k);
+            switch (op) {
+${cases}
+                default: throw new RuntimeException("Unknown operation " + op);
+            }
+        }
+        sb.append(']');
+${EMIT('sb.toString()')}
+    }
+}
+`;
 }
 
-function starter(sig) {
+function functionMain(sig) {
+  const idx = Object.fromEntries(sig.params.map((p, i) => [p.name, i]));
+  const decode = sig.params
+    .map((p, i) => {
+      const parsed = `RL.parse(lines.length > ${i} ? lines[${i}] : "null")`;
+      if (p.type === 'ListNode') return `        ListNode[] n${i} = RL.toNodes(${parsed}); ListNode a${i} = n${i}.length > 0 ? n${i}[0] : null;`;
+      if (p.type === 'GraphNode') return `        Node[] g${i} = RLG.toGraph(${parsed}); Node a${i} = g${i}.length > 0 ? g${i}[0] : null;`;
+      if (p.type === 'TreeNodeRef') return `        int r${i} = RL.toInt(${parsed});`;
+      return `        ${TYPES[p.type].java} a${i} = ${conv(p.type, parsed)};`;
+    })
+    .join('\n');
+  const links = sig.params
+    .map((p, i) => {
+      const out = [];
+      if (p.cycle) {
+        const c = idx[p.cycle];
+        out.push(`        if (n${i}.length > 0 && a${c} >= 0 && a${c} < n${i}.length) n${i}[n${i}.length - 1].next = n${i}[a${c}];`);
+      }
+      if (p.joinTo) {
+        const L = idx[p.joinTo.list];
+        const at = idx[p.joinTo.at];
+        const keep = idx[p.joinTo.keep];
+        out.push(`        { ListNode target = a${at} < n${L}.length ? n${L}[a${at}] : null; ListNode[] ns = Arrays.copyOf(n${i}, Math.min(a${keep}, n${i}.length));
+          for (int k = 0; k + 1 < ns.length; k++) ns[k].next = ns[k + 1]; if (ns.length > 0) ns[ns.length - 1].next = target; a${i} = ns.length > 0 ? ns[0] : target; }`);
+      }
+      if (p.type === 'TreeNodeRef') out.push(`        TreeNode a${i} = RL.findTree(a${idx[p.in]}, r${i});`);
+      return out.join('\n');
+    })
+    .filter(Boolean)
+    .join('\n');
+  const api = sig.api === 'isBadVersion' ? `        RL.badVersion = a${idx[sig.apiParam]};` : '';
+  const args = sig.params.map((p, i) => (p.hidden ? null : `a${i}`)).filter(Boolean).join(', ');
+  const call =
+    sig.returnType === 'void'
+      ? `        sol.${sig.functionName}(${args});\n        Object result = a${idx[sig.outputParam]};`
+      : `        Object result = sol.${sig.functionName}(${args});`;
+  let out;
+  if (sig.returnAs === 'val') {
+    out = `result == null ? "null" : String.valueOf(((${TYPES[sig.returnType].java}) result).val)`;
+  } else if (sig.returnAs === 'index') {
+    const n = idx[sig.indexIn];
+    out = `(result == null ? "-1" : java.util.stream.IntStream.range(0, n${n}.length).filter(k -> n${n}[k] == result).mapToObj(String::valueOf).findFirst().orElse("\\"returned a node that is not in the list\\""))`;
+  } else if (sig.returnType === 'GraphNode') {
+    out = `RLG.ser((Node) result, g${sig.params.findIndex((p) => p.type === 'GraphNode')})`;
+  } else {
+    out = `((result == null && ${['ListNode', 'TreeNode'].includes(sig.returnType)}) ? "[]" : RL.ser(result))`;
+  }
+  return `
+public class Main {
+    public static void main(String[] argv) throws Exception {
+${READ_LINES}
+${decode}
+${links}
+${api}
+        Solution sol = new Solution();
+${call}
+        String out = ${out};${sig.alsoReturnParam ? `\n        out = "[" + out + "," + RL.ser(a${idx[sig.alsoReturnParam]}) + "]";` : ''}
+${EMIT('out')}
+    }
+}
+`;
+}
+
+function build(userCode, sig) {
+  // LeetCode's Java starter is "class Solution"; a public class would clash with Main.
+  const code = userCode
+    .replace(/\bpublic\s+class\s+Solution\b/, 'class Solution')
+    .replace(isDesign(sig) ? new RegExp(`\\bpublic\\s+class\\s+${sig.className}\\b`) : /$^/, `class ${sig.className}`)
+    .replace(/\s+$/, '');
+  let support = SUPPORT;
+  if (usesType(sig, 'GraphNode')) support += GRAPH_SUPPORT;
+  if (sig.api && API_SUPPORT[sig.api]) support += API_SUPPORT[sig.api];
+  const main = isDesign(sig) ? designMain(sig) : functionMain(sig);
+  return { source: PRELUDE + code + '\n' + support + main, lineOffset: 1 };
+}
+
+function commentDefs(sig) {
   const lines = [];
-  if (usesType(sig, 'ListNode')) {
+  if (usesType(sig, 'ListNode') || usesType(sig, 'ListNode[]')) {
     lines.push(
       '/**',
       ' * Definition for singly-linked list.',
@@ -176,7 +312,7 @@ function starter(sig) {
       ' */'
     );
   }
-  if (usesType(sig, 'TreeNode')) {
+  if (usesType(sig, 'TreeNode') || usesType(sig, 'TreeNodeRef')) {
     lines.push(
       '/**',
       ' * Definition for a binary tree node.',
@@ -195,15 +331,48 @@ function starter(sig) {
       ' */'
     );
   }
-  const params = sig.params.map((p) => `${TYPES[p.type].java} ${p.name}`).join(', ');
-  lines.push(
-    'class Solution {',
-    `    public ${TYPES[sig.returnType].java} ${sig.functionName}(${params}) {`,
-    '        ',
-    '    }',
-    '}',
-    ''
-  );
+  if (usesType(sig, 'GraphNode')) {
+    lines.push(
+      '/*',
+      '// Definition for a Node.',
+      'class Node {',
+      '    public int val;',
+      '    public List<Node> neighbors;',
+      '    public Node() { val = 0; neighbors = new ArrayList<Node>(); }',
+      '    public Node(int _val) { val = _val; neighbors = new ArrayList<Node>(); }',
+      '    public Node(int _val, ArrayList<Node> _neighbors) { val = _val; neighbors = _neighbors; }',
+      '}',
+      '*/'
+    );
+  }
+  if (lines.length) lines.push('');
+  return lines;
+}
+
+function starter(sig) {
+  const lines = commentDefs(sig);
+  const jt = (t) => TYPES[t].java;
+  if (isDesign(sig)) {
+    const ctor = (sig.constructorParams || []).map((p) => `${jt(p.type)} ${p.name}`).join(', ');
+    lines.push(`class ${sig.className} {`, '', `    public ${sig.className}(${ctor}) {`, '        ', '    }');
+    for (const m of sig.methods) {
+      lines.push('    ', `    public ${jt(m.returnType)} ${m.name}(${m.params.map((p) => `${jt(p.type)} ${p.name}`).join(', ')}) {`, '        ', '    }');
+    }
+    lines.push('}', '');
+    return lines.join('\n');
+  }
+  const params = visibleParams(sig).map((p) => `${jt(p.type)} ${p.name}`).join(', ');
+  if (sig.api === 'isBadVersion') {
+    lines.push(
+      '/* The isBadVersion API is defined in the parent class VersionControl.',
+      '      boolean isBadVersion(int version); */',
+      '',
+      'public class Solution extends VersionControl {'
+    );
+  } else {
+    lines.push('class Solution {');
+  }
+  lines.push(`    public ${jt(sig.returnType)} ${sig.functionName}(${params}) {`, '        ', '    }', '}', '');
   return lines.join('\n');
 }
 
