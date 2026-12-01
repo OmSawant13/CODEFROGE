@@ -44,6 +44,9 @@ export default function App() {
 
   return (
     <Routes>
+      {/* Full-viewport CodeForge Studio IDE (has its own Studio Top Bar + SideRail) */}
+      <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
+
       <Route element={<MainLayout />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -52,7 +55,6 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route path="/problems" element={<ProblemsPage />} />
-        <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/contests" element={<ContestsPage />} />
         <Route path="/contests/:id" element={<ContestDetailPage />} />

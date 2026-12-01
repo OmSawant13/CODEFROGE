@@ -3,22 +3,28 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import Editor from '@monaco-editor/react';
 import {
-  ArrowLeft,
-  Award,
+  Activity,
   Bookmark,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
+  Code2,
   Copy,
-  Cpu,
-  List,
+  FileText,
+  History,
+  Lightbulb,
   Maximize2,
+  MessageSquare,
   Minimize2,
+  Pause,
   Play,
   RotateCcw,
   Send,
   Terminal,
+  User as UserIcon,
   Wand2,
   X,
 } from 'lucide-react';
@@ -30,40 +36,60 @@ import { DEFAULT_TEMPLATES, LANGUAGES } from '../utils/constants';
 import { DifficultyBadge, VerdictBadge } from '../components/common/Badges';
 import FormattedText from '../components/common/FormattedText';
 import ProblemDiscussionsTab from '../components/problem/ProblemDiscussionsTab';
+import SampleVisualizer from '../components/problem/SampleVisualizer';
+import SideRail from '../components/layout/SideRail';
+import QuickSearchModal from '../components/layout/QuickSearchModal';
 import Spinner from '../components/common/Spinner';
 
-const POINTS_MAP = { Easy: 10, Medium: 25, Hard: 50 };
+function formatStopwatch(totalSeconds) {
+  const hrs = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  return [hrs, mins, secs].map((v) => String(v).padStart(2, '0')).join(':');
+}
 
 export default function ProblemWorkspacePage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const contestId = searchParams.get('contestId');
-  const { isAuthenticated, accessToken } = useSelector((state) => state.auth);
+  const { user, isAuthenticated, accessToken } = useSelector((state) => state.auth);
   const { resolved: appTheme } = useSelector((state) => state.theme);
 
   const [problem, setProblem] = useState(null);
   const [catalogList, setCatalogList] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Left pane tabs: description | editorial | discussions | submissions
   const [leftTab, setLeftTab] = useState('description');
   const [problemSubmissions, setProblemSubmissions] = useState([]);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [hintExpanded, setHintExpanded] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
+  // Focus Stopwatch
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(true);
+
+  // Editor state
   const [language, setLanguage] = useState('python');
   const [codeByLang, setCodeByLang] = useState({});
-  const [editorTheme, setEditorTheme] = useState(appTheme === 'dark' ? 'vs-dark' : 'light');
+  const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [layoutMode, setLayoutMode] = useState('split'); // split | spec | editor
   const [copied, setCopied] = useState(false);
   const [copiedSampleIdx, setCopiedSampleIdx] = useState(null);
   const editorRef = useRef(null);
 
+  // Resizable layout state
   const [leftWidthPct, setLeftWidthPct] = useState(46);
   const [consoleHeightPx, setConsoleHeightPx] = useState(235);
   const workspaceRef = useRef(null);
 
-  const [consoleTab, setConsoleTab] = useState('testcase');
+  // Console state
+  const [consoleTab, setConsoleTab] = useState('testcase'); // testcase | result | trace
   const [inputMode, setInputMode] = useState('samples'); // samples | custom
   const [customInput, setCustomInput] = useState('');
   const [activeSampleIdx, setActiveSampleIdx] = useState(0);
@@ -74,8 +100,23 @@ export default function ProblemWorkspacePage() {
   const [execError, setExecError] = useState('');
 
   useEffect(() => {
-    setEditorTheme(appTheme === 'dark' ? 'vs-dark' : 'light');
-  }, [appTheme]);
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!timerRunning) return undefined;
+    const interval = setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [timerRunning]);
 
   useEffect(() => {
     problemApi
@@ -94,6 +135,8 @@ export default function ProblemWorkspacePage() {
       setExecError('');
       setActiveSampleIdx(0);
       setInputMode('samples');
+      setHintExpanded(false);
+      setElapsedSeconds(0);
       try {
         const res = await problemApi.getProblemBySlug(slug);
         if (cancelled) return;
@@ -136,10 +179,10 @@ export default function ProblemWorkspacePage() {
   }, [isAuthenticated, problem?._id]);
 
   useEffect(() => {
-    if (leftTab === 'submissions') {
+    if (leftTab === 'submissions' || isAuthenticated) {
       loadProblemSubmissions();
     }
-  }, [leftTab, loadProblemSubmissions]);
+  }, [leftTab, isAuthenticated, loadProblemSubmissions]);
 
   const currentCode = codeByLang[language] ?? '';
 
@@ -165,7 +208,17 @@ export default function ProblemWorkspacePage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Ignore clipboard failures
+      // Ignore
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1500);
+    } catch {
+      // Ignore
     }
   };
 
@@ -334,7 +387,7 @@ export default function ProblemWorkspacePage() {
     window.addEventListener('mouseup', onMouseUp);
   };
 
-  if (loading) return <Spinner label="Loading CodeForge Arena..." />;
+  if (loading) return <Spinner label="Loading CodeForge Studio..." />;
   if (error || !problem) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
@@ -346,62 +399,72 @@ export default function ProblemWorkspacePage() {
     );
   }
 
-  const monacoLanguage = LANGUAGES.find((l) => l.id === language)?.monacoLang || 'python';
+  const langObj = LANGUAGES.find((l) => l.id === language) || LANGUAGES[0];
   const currentCatalogIdx = catalogList.findIndex((p) => p.slug === slug);
+  const problemNumber = currentCatalogIdx >= 0 ? currentCatalogIdx + 1 : 1;
   const prevProblem = currentCatalogIdx > 0 ? catalogList[currentCatalogIdx - 1] : null;
   const nextProblem =
     currentCatalogIdx >= 0 && currentCatalogIdx < catalogList.length - 1
       ? catalogList[currentCatalogIdx + 1]
       : null;
 
+  const showLeftPane = !isFullscreen && layoutMode !== 'editor';
+  const showRightPane = layoutMode !== 'spec';
+  const lastRuntime =
+    runResult?.executionTime ?? submitResult?.executionTime ?? null;
+
   return (
-    <div
-      className={`${
-        isFullscreen ? 'fixed inset-0 z-50' : 'h-[calc(100vh-3.5rem)]'
-      } flex flex-col bg-surface overflow-hidden`}
-    >
-      {/* CodeForge Arena Sub-Header Bar */}
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-secondary px-3 text-xs">
-        <div className="flex items-center gap-2">
-          <Link
-            to="/problems"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Problems</span>
+    <div className="flex h-screen flex-col overflow-hidden bg-surface text-content-primary">
+      {/* Studio Top Bar */}
+      <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface-secondary px-3">
+        {/* Left: Brand + Problem Switcher Breadcrumb */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link to="/" className="flex shrink-0 items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-neutral-950">
+              <Code2 className="h-4 w-4 stroke-[2.5]" />
+            </span>
+            <span className="hidden font-mono text-sm font-bold tracking-tight sm:inline">
+              CodeForge
+            </span>
           </Link>
+
           <span className="h-4 w-px bg-border-subtle" />
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-medium text-content-primary hover:border-accent/50"
-          >
-            <List className="h-3.5 w-3.5 text-accent" />
-            <span>Problem List</span>
-          </button>
-          <div className="hidden items-center gap-1 sm:flex">
+
+          <div className="flex items-center gap-1.5 min-w-0 text-xs">
+            <Link to="/problems" className="text-content-muted hover:text-content-primary">
+              Problems
+            </Link>
+            <span className="text-content-muted">/</span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 truncate rounded-md px-1.5 py-1 font-medium text-content-primary hover:bg-surface-elevated"
+            >
+              <span className="truncate">
+                #{problemNumber} {problem.title}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-content-muted" />
+            </button>
+            <DifficultyBadge difficulty={problem.difficulty} />
+          </div>
+
+          <div className="hidden items-center gap-1 xl:flex">
             <Link
               to={prevProblem ? `/problems/${prevProblem.slug}` : '#'}
-              aria-disabled={!prevProblem}
               onClick={(e) => !prevProblem && e.preventDefault()}
-              title={prevProblem ? `Previous: ${prevProblem.title}` : 'No previous problem'}
-              className={`rounded-md border border-border-subtle p-1 ${
-                prevProblem
-                  ? 'text-content-secondary hover:bg-surface-elevated hover:text-content-primary'
-                  : 'opacity-35 cursor-not-allowed'
+              title="Previous problem"
+              className={`rounded p-1 ${
+                prevProblem ? 'text-content-secondary hover:bg-surface-elevated' : 'opacity-30'
               }`}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </Link>
             <Link
               to={nextProblem ? `/problems/${nextProblem.slug}` : '#'}
-              aria-disabled={!nextProblem}
               onClick={(e) => !nextProblem && e.preventDefault()}
-              title={nextProblem ? `Next: ${nextProblem.title}` : 'No next problem'}
-              className={`rounded-md border border-border-subtle p-1 ${
-                nextProblem
-                  ? 'text-content-secondary hover:bg-surface-elevated hover:text-content-primary'
-                  : 'opacity-35 cursor-not-allowed'
+              title="Next problem"
+              className={`rounded p-1 ${
+                nextProblem ? 'text-content-secondary hover:bg-surface-elevated' : 'opacity-30'
               }`}
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -409,709 +472,944 @@ export default function ProblemWorkspacePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-content-muted">
-          <span className="hidden items-center gap-1 sm:inline-flex">
-            <Award className="h-3.5 w-3.5 text-accent" />
-            +{POINTS_MAP[problem.difficulty] || 10} pts
-          </span>
-          <span className="hidden h-3 w-px bg-border-subtle sm:block" />
-          <span>{problem.timeLimit}s / {Math.round(problem.memoryLimit / 1000)}MB</span>
-        </div>
-      </div>
-
-      {/* Main Split-Pane Arena */}
-      <div ref={workspaceRef} className="flex min-h-0 flex-1 flex-col gap-1.5 p-1.5 lg:flex-row">
-        {/* Left Card: Problem Specification */}
-        {!isFullscreen && (
-          <section
-            style={{ '--left-w': `${leftWidthPct}%` }}
-            className="flex h-1/2 w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary lg:h-full lg:w-[var(--left-w)]"
-          >
-            <div
-              role="tablist"
-              aria-label="Problem details sections"
-              className="flex items-center gap-1 overflow-x-auto border-b border-border-subtle bg-surface-elevated px-3 flex-nowrap"
+        {/* Center: View Mode Tabs */}
+        <div className="hidden items-center gap-1 rounded-lg border border-border-subtle bg-surface p-0.5 lg:flex">
+          {[
+            { id: 'description', label: 'Problem' },
+            { id: 'editorial', label: 'Editorial' },
+            {
+              id: 'submissions',
+              label: `Submissions${problemSubmissions.length ? ` (${problemSubmissions.length})` : ''}`,
+            },
+            { id: 'discussions', label: 'Discussion' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setLeftTab(t.id);
+                if (layoutMode === 'editor') setLayoutMode('split');
+              }}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                leftTab === t.id
+                  ? 'bg-surface-elevated text-content-primary'
+                  : 'text-content-muted hover:text-content-primary'
+              }`}
             >
-              {[
-                { id: 'description', label: 'Specification' },
-                { id: 'editorial', label: 'Editorial' },
-                { id: 'discussions', label: 'Discussions' },
-                { id: 'submissions', label: 'Submissions' },
-              ].map((tab) => {
-                const selected = leftTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setLeftTab(tab.id)}
-                    className={`relative shrink-0 px-3 py-2.5 text-xs font-medium transition-colors ${
-                      selected
-                        ? 'border-b-2 border-accent text-content-primary'
-                        : 'text-content-secondary hover:text-content-primary'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
-              {leftTab === 'description' && (
-                <div role="tabpanel" className="cf-fade-up space-y-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h1 className="text-xl font-bold text-content-primary">{problem.title}</h1>
-                        <DifficultyBadge difficulty={problem.difficulty} />
+        {/* Right: Focus Stopwatch, Ready Status Pill, Layout Switcher & User */}
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Focus Stopwatch */}
+          <div className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs sm:inline-flex">
+            <button
+              type="button"
+              onClick={() => setTimerRunning((r) => !r)}
+              title={timerRunning ? 'Pause focus timer' : 'Resume focus timer'}
+              className="text-accent hover:opacity-80"
+            >
+              {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            </button>
+            <span className="text-content-primary">{formatStopwatch(elapsedSeconds)}</span>
+            <button
+              type="button"
+              onClick={() => setElapsedSeconds(0)}
+              title="Reset timer"
+              className="text-content-muted hover:text-content-primary"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </button>
+          </div>
+
+          {/* Ready Status Pill */}
+          <span className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs xl:inline-flex">
+            <span className="h-2 w-2 rounded-full bg-accent" />
+            <span className="text-accent">Ready</span>
+            <span className="text-content-muted">· {langObj.label}</span>
+          </span>
+
+          {/* Layout Mode Toggle */}
+          <div className="hidden items-center rounded-md border border-border-subtle bg-surface p-0.5 md:flex">
+            <button
+              type="button"
+              onClick={() => setLayoutMode('split')}
+              className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                layoutMode === 'split' ? 'bg-surface-elevated text-content-primary' : 'text-content-muted'
+              }`}
+            >
+              Split
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayoutMode('editor')}
+              className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                layoutMode === 'editor' ? 'bg-surface-elevated text-content-primary' : 'text-content-muted'
+              }`}
+            >
+              Focus IDE
+            </button>
+          </div>
+
+          <Link
+            to={isAuthenticated && user ? `/u/${user.username}` : '/login'}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-accent font-mono text-xs font-bold text-neutral-950"
+            title={isAuthenticated && user ? user.username : 'Sign in'}
+          >
+            {isAuthenticated && user ? user.username[0].toUpperCase() : <UserIcon className="h-3.5 w-3.5" />}
+          </Link>
+        </div>
+      </header>
+
+      {/* Main Studio Body: Left Icon Rail + Split Workspace */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <SideRail onOpenSearch={() => setSearchOpen(true)} />
+
+        <div
+          ref={workspaceRef}
+          className="flex min-w-0 flex-1 flex-col gap-1.5 p-1.5 lg:flex-row overflow-hidden"
+        >
+          {/* Left Pane: Specification */}
+          {showLeftPane && (
+            <section
+              style={{
+                '--left-w': layoutMode === 'spec' ? '100%' : `${leftWidthPct}%`,
+              }}
+              className="flex h-1/2 w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary lg:h-full lg:w-[var(--left-w)]"
+            >
+              <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3">
+                <div
+                  role="tablist"
+                  aria-label="Problem details sections"
+                  className="flex items-center gap-1 overflow-x-auto flex-nowrap"
+                >
+                  {[
+                    { id: 'description', label: 'Specification', icon: FileText },
+                    { id: 'editorial', label: 'Editorial', icon: Lightbulb },
+                    { id: 'discussions', label: 'Discussions', icon: MessageSquare },
+                    { id: 'submissions', label: 'Submissions', icon: History },
+                  ].map(({ id, label, icon: Icon }) => {
+                    const selected = leftTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setLeftTab(id)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
+                          selected
+                            ? 'border-b-2 border-accent text-content-primary'
+                            : 'text-content-secondary hover:text-content-primary'
+                        }`}
+                      >
+                        <Icon className={`h-3.5 w-3.5 ${selected ? 'text-accent' : ''}`} />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-1 pl-2">
+                  {isAuthenticated && (
+                    <button
+                      type="button"
+                      onClick={handleToggleBookmark}
+                      aria-label={problem.bookmarked ? 'Remove bookmark' : 'Bookmark problem'}
+                      className={`rounded p-1.5 transition-colors ${
+                        problem.bookmarked
+                          ? 'text-accent'
+                          : 'text-content-muted hover:text-content-primary'
+                      }`}
+                    >
+                      <Bookmark
+                        className="h-3.5 w-3.5"
+                        fill={problem.bookmarked ? 'currentColor' : 'none'}
+                      />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    title="Copy problem link"
+                    className="rounded p-1.5 text-content-muted hover:text-content-primary"
+                  >
+                    {linkCopied ? (
+                      <Check className="h-3.5 w-3.5 text-accent" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5">
+                {leftTab === 'description' && (
+                  <div role="tabpanel" className="cf-fade-up space-y-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <h1 className="text-xl font-bold text-content-primary">
+                        {problemNumber}. {problem.title}
+                      </h1>
+                      <div className="flex items-center gap-2">
                         {problem.solved && (
                           <span className="rounded bg-accent-muted px-2 py-0.5 text-xs font-semibold text-accent">
                             Solved
                           </span>
                         )}
+                        <DifficultyBadge difficulty={problem.difficulty} />
                       </div>
                     </div>
-                    {isAuthenticated && (
-                      <button
-                        type="button"
-                        onClick={handleToggleBookmark}
-                        aria-label={problem.bookmarked ? 'Remove bookmark' : 'Bookmark problem'}
-                        className={`rounded-md border border-border-subtle p-2 transition-colors ${
-                          problem.bookmarked
-                            ? 'text-accent'
-                            : 'text-content-muted hover:text-content-primary'
-                        }`}
-                      >
-                        <Bookmark
-                          className="h-4 w-4"
-                          fill={problem.bookmarked ? 'currentColor' : 'none'}
-                        />
-                      </button>
+
+                    {/* 3-Column Metric Grid */}
+                    <div className="grid grid-cols-3 divide-x divide-border-subtle rounded-lg border border-border-subtle bg-surface font-mono">
+                      <div className="p-3">
+                        <span className="block text-[10px] uppercase tracking-wider text-content-muted">
+                          Acceptance
+                        </span>
+                        <span className="mt-1 block text-sm font-semibold text-content-primary">
+                          {problem.acceptanceRate || 0}%
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <span className="block text-[10px] uppercase tracking-wider text-content-muted">
+                          Time Limit
+                        </span>
+                        <span className="mt-1 block text-sm font-semibold text-content-primary">
+                          {problem.timeLimit.toFixed(2)}s
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <span className="block text-[10px] uppercase tracking-wider text-content-muted">
+                          Memory Limit
+                        </span>
+                        <span className="mt-1 block text-sm font-semibold text-content-primary">
+                          {Math.round(problem.memoryLimit / 1000)} MB
+                        </span>
+                      </div>
+                    </div>
+
+                    {contestId && (
+                      <div className="rounded-lg border border-accent/30 bg-accent-muted px-3.5 py-2 text-xs text-accent">
+                        Contest Mode Active — Submissions count toward live contest standings.
+                      </div>
                     )}
-                  </div>
 
-                  {/* Codeforces-style Specification Strip */}
-                  <div className="grid grid-cols-3 gap-2 rounded-lg border border-border-subtle bg-surface p-2.5 text-center font-mono text-[11px]">
-                    <div>
-                      <span className="block text-content-muted">Acceptance</span>
-                      <span className="font-semibold text-content-primary">
-                        {problem.acceptanceRate || 0}%
-                      </span>
-                    </div>
-                    <div className="border-x border-border-subtle">
-                      <span className="block text-content-muted">Time Limit</span>
-                      <span className="font-semibold text-content-primary">{problem.timeLimit}s</span>
-                    </div>
-                    <div>
-                      <span className="block text-content-muted">Memory Limit</span>
-                      <span className="font-semibold text-content-primary">
-                        {Math.round(problem.memoryLimit / 1000)} MB
-                      </span>
-                    </div>
-                  </div>
+                    <FormattedText
+                      text={problem.description}
+                      className="text-sm text-content-primary"
+                    />
 
-                  {contestId && (
-                    <div className="rounded-lg border border-accent/30 bg-accent-muted px-3.5 py-2 text-xs text-accent">
-                      Contest Mode Active — Submissions count toward live contest standings.
-                    </div>
-                  )}
+                    {/* Complexity Callout Banner */}
+                    {problem.expectedTimeComplexity && (
+                      <div className="flex items-center gap-2.5 rounded-lg border border-accent/30 border-l-4 border-l-accent bg-accent-muted/70 px-3.5 py-2.5 text-xs text-content-primary">
+                        <Check className="h-4 w-4 shrink-0 text-accent" />
+                        <span>
+                          Target complexity:{' '}
+                          <code className="font-mono font-semibold text-accent">
+                            {problem.expectedTimeComplexity}
+                          </code>{' '}
+                          time
+                          {problem.expectedSpaceComplexity && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              <code className="font-mono font-semibold text-accent">
+                                {problem.expectedSpaceComplexity}
+                              </code>{' '}
+                              space
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    )}
 
-                  <FormattedText
-                    text={problem.description}
-                    className="text-sm text-content-primary"
-                  />
+                    {/* Visual Sample State Strip */}
+                    {problem.sampleTestCases?.[0] && (
+                      <SampleVisualizer
+                        sampleInput={problem.sampleTestCases[0].input}
+                        expectedOutput={problem.sampleTestCases[0].expectedOutput}
+                      />
+                    )}
 
-                  {(problem.inputFormat || problem.outputFormat) && (
-                    <div className="grid gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-xs">
-                      {problem.inputFormat && (
-                        <div>
-                          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                            Input Format
-                          </h2>
-                          <FormattedText
-                            text={problem.inputFormat}
-                            className="mt-1.5 text-content-secondary"
-                          />
-                        </div>
-                      )}
-                      {problem.outputFormat && (
-                        <div className="border-t border-border-subtle pt-3">
-                          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                            Output Format
-                          </h2>
-                          <FormattedText
-                            text={problem.outputFormat}
-                            className="mt-1.5 text-content-secondary"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Codeforces/CodeChef-style Sample IO Cards with Copy Input */}
-                  <div className="space-y-3">
-                    {(problem.examples || []).map((ex, idx) => (
-                      <div
-                        key={idx}
-                        className="overflow-hidden rounded-lg border border-border-subtle bg-surface text-xs"
-                      >
-                        <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3.5 py-2">
-                          <span className="font-mono font-semibold text-content-primary">
-                            Sample {idx + 1}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyExampleInput(ex.input, idx)}
-                            className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-0.5 text-[11px] text-content-secondary hover:text-content-primary"
-                          >
-                            {copiedSampleIdx === idx ? (
-                              <>
-                                <Check className="h-3 w-3 text-accent" />
-                                <span>Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3 w-3" />
-                                <span>Copy Input</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <div className="grid divide-y divide-border-subtle font-mono sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                          <div className="p-3">
-                            <span className="text-[11px] text-content-muted">Input</span>
-                            <pre className="mt-1 whitespace-pre-wrap text-content-primary">
-                              {ex.input}
-                            </pre>
+                    {(problem.inputFormat || problem.outputFormat) && (
+                      <div className="grid gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-xs">
+                        {problem.inputFormat && (
+                          <div>
+                            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
+                              Input Format
+                            </h2>
+                            <FormattedText
+                              text={problem.inputFormat}
+                              className="mt-1 text-content-secondary"
+                            />
                           </div>
-                          <div className="p-3">
-                            <span className="text-[11px] text-content-muted">Output</span>
-                            <pre className="mt-1 whitespace-pre-wrap text-accent">
-                              {ex.output}
-                            </pre>
-                          </div>
-                        </div>
-                        {ex.explanation && (
-                          <div className="border-t border-border-subtle px-3.5 py-2.5 text-content-secondary">
-                            <span className="font-semibold text-content-primary">Explanation: </span>
-                            {ex.explanation}
+                        )}
+                        {problem.outputFormat && (
+                          <div className="border-t border-border-subtle pt-3">
+                            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
+                              Output Format
+                            </h2>
+                            <FormattedText
+                              text={problem.outputFormat}
+                              className="mt-1 text-content-secondary"
+                            />
                           </div>
                         )}
                       </div>
-                    ))}
-                  </div>
+                    )}
 
-                  {problem.constraints?.length > 0 && (
-                    <div>
-                      <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                        Constraints
-                      </h2>
-                      <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-content-secondary">
-                        {problem.constraints.map((c, i) => (
-                          <li key={i}>{c}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {(problem.expectedTimeComplexity || problem.expectedSpaceComplexity) && (
-                    <div className="flex flex-wrap gap-4 border-t border-border-subtle pt-4 text-xs text-content-secondary">
-                      {problem.expectedTimeComplexity && (
-                        <span>
-                          Target Time:{' '}
-                          <code className="font-mono text-accent">
-                            {problem.expectedTimeComplexity}
-                          </code>
-                        </span>
-                      )}
-                      {problem.expectedSpaceComplexity && (
-                        <span>
-                          Target Space:{' '}
-                          <code className="font-mono text-accent">
-                            {problem.expectedSpaceComplexity}
-                          </code>
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {problem.tags?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {problem.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-md border border-border-subtle bg-surface px-2.5 py-0.5 text-xs text-content-secondary"
+                    {/* Sample Case Cards */}
+                    <div className="space-y-3">
+                      {(problem.examples || []).map((ex, idx) => (
+                        <div
+                          key={idx}
+                          className="overflow-hidden rounded-lg border border-border-subtle bg-surface text-xs"
                         >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {leftTab === 'editorial' && (
-                <div role="tabpanel" className="cf-fade-up space-y-4">
-                  <h2 className="text-base font-semibold text-content-primary">Solution Editorial</h2>
-                  {problem.editorial ? (
-                    <FormattedText
-                      text={problem.editorial}
-                      className="text-sm text-content-secondary"
-                    />
-                  ) : (
-                    <p className="text-sm text-content-muted">
-                      No editorial published for this problem yet.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {leftTab === 'discussions' && (
-                <div role="tabpanel" className="cf-fade-up">
-                  <ProblemDiscussionsTab problemId={problem._id} />
-                </div>
-              )}
-
-              {leftTab === 'submissions' && (
-                <div role="tabpanel" className="cf-fade-up space-y-3">
-                  {!isAuthenticated ? (
-                    <p className="text-xs text-content-secondary">
-                      <Link to="/login" className="font-medium text-accent hover:underline">
-                        Sign in
-                      </Link>{' '}
-                      to view your submission history for this problem.
-                    </p>
-                  ) : problemSubmissions.length === 0 ? (
-                    <p className="text-xs text-content-muted">No submissions for this problem yet.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {problemSubmissions.map((sub) => (
-                        <button
-                          key={sub._id}
-                          type="button"
-                          onClick={async () => {
-                            const res = await submissionApi.getSubmissionById(sub._id);
-                            setSelectedSubmission(res.data.submission);
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg border border-border-subtle bg-surface p-3 text-left text-xs hover:border-accent/50"
-                        >
-                          <div className="flex items-center gap-3">
-                            <VerdictBadge verdict={sub.verdict} />
-                            <span className="font-mono text-content-secondary">{sub.language}</span>
-                          </div>
-                          <div className="flex items-center gap-3 font-mono text-content-muted">
-                            <span>{sub.executionTime} ms</span>
-                            <span>{new Date(sub.submittedAt).toLocaleTimeString()}</span>
-                          </div>
-                        </button>
-                      ))}
-                      {selectedSubmission && (
-                        <div className="mt-4 rounded-lg border border-border-subtle bg-surface p-3">
-                          <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3.5 py-2">
                             <span className="font-mono font-semibold text-content-primary">
-                              Submitted Code ({selectedSubmission.language})
+                              Sample Case {idx + 1}
                             </span>
                             <button
                               type="button"
-                              onClick={() => handleCodeChange(selectedSubmission.sourceCode)}
-                              className="text-accent hover:underline"
+                              onClick={() => handleCopyExampleInput(ex.input, idx)}
+                              className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-0.5 text-[11px] text-content-secondary hover:text-content-primary"
                             >
-                              Load into editor
+                              {copiedSampleIdx === idx ? (
+                                <>
+                                  <Check className="h-3 w-3 text-accent" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
                             </button>
                           </div>
-                          <pre className="mt-2 max-h-56 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-content-secondary">
-                            {selectedSubmission.sourceCode}
-                          </pre>
+                          <div className="space-y-2 p-3.5 font-mono">
+                            <div>
+                              <span className="text-content-muted">Input: </span>
+                              <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
+                                {ex.input}
+                              </pre>
+                            </div>
+                            <div>
+                              <span className="text-content-muted">Output: </span>
+                              <pre className="mt-0.5 whitespace-pre-wrap text-accent">
+                                {ex.output}
+                              </pre>
+                            </div>
+                          </div>
+                          {ex.explanation && (
+                            <div className="border-t border-border-subtle px-3.5 py-2.5 text-content-secondary">
+                              <span className="font-semibold text-content-primary">
+                                Explanation:{' '}
+                              </span>
+                              {ex.explanation}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      ))}
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
 
-        {/* Horizontal Resize Handle */}
-        {!isFullscreen && (
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            onMouseDown={startHorizontalResize}
-            className="hidden w-1 cursor-col-resize rounded bg-transparent hover:bg-accent/70 transition-colors lg:block"
-          />
-        )}
+                    {problem.constraints?.length > 0 && (
+                      <div>
+                        <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
+                          Constraints &amp; Invariants
+                        </h2>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-content-secondary">
+                          {problem.constraints.map((c, i) => (
+                            <li key={i}>{c}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
-        {/* Right Column: Monaco Editor Card + Console Card */}
-        <section className="flex flex-1 flex-col gap-1.5 overflow-hidden">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated px-3 py-1.5">
-              <div className="flex items-center gap-2">
-                <select
-                  aria-label="Select programming language"
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs font-medium text-content-primary focus:border-accent focus:outline-none"
-                >
-                  {LANGUAGES.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
+                    {/* Collapsible Hint / Editorial Preview Accordion */}
+                    {problem.editorial && (
+                      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+                        <button
+                          type="button"
+                          onClick={() => setHintExpanded((v) => !v)}
+                          aria-expanded={hintExpanded}
+                          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-medium text-content-primary hover:bg-surface-elevated"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Lightbulb className="h-3.5 w-3.5 text-accent" />
+                            <span>Hint 1: Approach &amp; Intuition</span>
+                          </span>
+                          {hintExpanded ? (
+                            <ChevronUp className="h-4 w-4 text-content-muted" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-content-muted" />
+                          )}
+                        </button>
+                        {hintExpanded && (
+                          <div className="border-t border-border-subtle px-3.5 py-3 text-xs text-content-secondary">
+                            <FormattedText text={problem.editorial} />
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                <button
-                  type="button"
-                  onClick={() => setEditorTheme((t) => (t === 'vs-dark' ? 'light' : 'vs-dark'))}
-                  className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
-                >
-                  {editorTheme === 'vs-dark' ? 'Dark Editor' : 'Light Editor'}
-                </button>
-              </div>
+                    {problem.tags?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {problem.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-md border border-border-subtle bg-surface px-2.5 py-0.5 text-xs text-content-secondary"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleFormatCode}
-                  title="Format code"
-                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
-                >
-                  <Wand2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Format</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  title="Copy code"
-                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-accent" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetCode}
-                  title="Reset to starter code"
-                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Reset</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsFullscreen((f) => !f)}
-                  title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen editor'}
-                  className="rounded-md border border-border-subtle bg-surface p-1 text-content-secondary hover:text-content-primary"
-                >
-                  {isFullscreen ? (
-                    <Minimize2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <Maximize2 className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            </div>
+                {leftTab === 'editorial' && (
+                  <div role="tabpanel" className="cf-fade-up space-y-4">
+                    <h2 className="text-base font-semibold text-content-primary">
+                      Solution Editorial
+                    </h2>
+                    {problem.editorial ? (
+                      <FormattedText
+                        text={problem.editorial}
+                        className="text-sm text-content-secondary"
+                      />
+                    ) : (
+                      <p className="text-sm text-content-muted">
+                        No editorial published for this problem yet.
+                      </p>
+                    )}
+                  </div>
+                )}
 
-            <div className="min-h-0 flex-1">
-              <Editor
-                height="100%"
-                language={monacoLanguage}
-                theme={editorTheme}
-                value={currentCode}
-                onChange={handleCodeChange}
-                onMount={(editor) => {
-                  editorRef.current = editor;
-                }}
-                options={{
-                  minimap: { enabled: false },
-                  fontSize: 13,
-                  lineNumbers: 'on',
-                  scrollBeyondLastLine: false,
-                  automaticLayout: true,
-                  tabSize: 2,
-                  wordWrap: 'on',
-                }}
-              />
-            </div>
+                {leftTab === 'discussions' && (
+                  <div role="tabpanel" className="cf-fade-up">
+                    <ProblemDiscussionsTab problemId={problem._id} />
+                  </div>
+                )}
 
-            {/* IDE Status Footer Strip */}
-            <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-3 py-1 font-mono text-[11px] text-content-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <Cpu className="h-3 w-3 text-accent" />
-                Judge0 Sandbox · {LANGUAGES.find((l) => l.id === language)?.label}
-              </span>
-              <span className="hidden sm:inline">⌘↵ Run · ⌘⇧↵ Submit · Auto-saved</span>
-            </div>
-          </div>
-
-          {/* Vertical Resize Handle */}
-          <div
-            role="separator"
-            aria-orientation="horizontal"
-            onMouseDown={startConsoleResize}
-            className="h-1 cursor-row-resize rounded bg-transparent hover:bg-accent/70 transition-colors"
-          />
-
-          {/* Console Card */}
-          <div
-            style={{ height: `${consoleHeightPx}px` }}
-            className="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary"
-          >
-            <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3 py-1.5">
-              <div role="tablist" className="flex items-center gap-4">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={consoleTab === 'testcase'}
-                  onClick={() => setConsoleTab('testcase')}
-                  className={`inline-flex items-center gap-1.5 py-1 text-xs font-medium ${
-                    consoleTab === 'testcase'
-                      ? 'border-b-2 border-accent text-content-primary'
-                      : 'text-content-secondary'
-                  }`}
-                >
-                  <Terminal className="h-3.5 w-3.5 text-accent" />
-                  Testcase &amp; Stdin
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={consoleTab === 'result'}
-                  onClick={() => setConsoleTab('result')}
-                  className={`inline-flex items-center gap-1.5 py-1 text-xs font-medium ${
-                    consoleTab === 'result'
-                      ? 'border-b-2 border-accent text-content-primary'
-                      : 'text-content-secondary'
-                  }`}
-                >
-                  Output &amp; Verdict
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {!isAuthenticated ? (
-                  <Link to="/login" className="cf-btn-primary px-3 py-1 text-xs">
-                    Sign in to Run / Submit
-                  </Link>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      disabled={running || submitting}
-                      onClick={handleRun}
-                      title="Shortcut: Ctrl/Cmd + Enter"
-                      className="cf-btn-secondary px-3 py-1 text-xs"
-                    >
-                      <Play className="h-3.5 w-3.5 text-accent" />
-                      {running ? 'Running...' : 'Run'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={running || submitting}
-                      onClick={handleSubmit}
-                      title="Shortcut: Ctrl/Cmd + Shift + Enter"
-                      className="cf-btn-primary px-3.5 py-1 text-xs"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      {submitting ? 'Judging...' : 'Submit'}
-                    </button>
-                  </>
+                {leftTab === 'submissions' && (
+                  <div role="tabpanel" className="cf-fade-up space-y-3">
+                    {!isAuthenticated ? (
+                      <p className="text-xs text-content-secondary">
+                        <Link to="/login" className="font-medium text-accent hover:underline">
+                          Sign in
+                        </Link>{' '}
+                        to view your submission history for this problem.
+                      </p>
+                    ) : problemSubmissions.length === 0 ? (
+                      <p className="text-xs text-content-muted">
+                        No submissions for this problem yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {problemSubmissions.map((sub) => (
+                          <button
+                            key={sub._id}
+                            type="button"
+                            onClick={async () => {
+                              const res = await submissionApi.getSubmissionById(sub._id);
+                              setSelectedSubmission(res.data.submission);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg border border-border-subtle bg-surface p-3 text-left text-xs hover:border-accent/50"
+                          >
+                            <div className="flex items-center gap-3">
+                              <VerdictBadge verdict={sub.verdict} />
+                              <span className="font-mono text-content-secondary">
+                                {sub.language}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 font-mono text-content-muted">
+                              <span>{sub.executionTime} ms</span>
+                              <span>{new Date(sub.submittedAt).toLocaleTimeString()}</span>
+                            </div>
+                          </button>
+                        ))}
+                        {selectedSubmission && (
+                          <div className="mt-4 rounded-lg border border-border-subtle bg-surface p-3">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-mono font-semibold text-content-primary">
+                                Submitted Code ({selectedSubmission.language})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCodeChange(selectedSubmission.sourceCode)}
+                                className="text-accent hover:underline"
+                              >
+                                Load into editor
+                              </button>
+                            </div>
+                            <pre className="mt-2 max-h-56 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-content-secondary">
+                              {selectedSubmission.sourceCode}
+                            </pre>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            </div>
+            </section>
+          )}
 
-            <div className="flex-1 overflow-y-auto p-3 text-xs">
-              {consoleTab === 'testcase' && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      {(problem.sampleTestCases || []).map((_, idx) => (
+          {/* Horizontal Resize Handle */}
+          {showLeftPane && showRightPane && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              onMouseDown={startHorizontalResize}
+              className="hidden w-1 cursor-col-resize rounded bg-transparent hover:bg-accent/70 transition-colors lg:block"
+            />
+          )}
+
+          {/* Right Column: Monaco Editor + Telemetry Strip + Console + Bottom Action Bar */}
+          {showRightPane && (
+            <section className="flex flex-1 flex-col gap-1.5 overflow-hidden">
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated px-3 py-1.5">
+                  <div className="flex items-center gap-2.5">
+                    <select
+                      aria-label="Select programming language"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs font-medium text-content-primary focus:border-accent focus:outline-none"
+                    >
+                      {LANGUAGES.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="hidden font-mono text-[11px] text-content-muted sm:inline">
+                      Auto-saved
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleFormatCode}
+                      title="Format code"
+                      className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
+                    >
+                      <Wand2 className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Format</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyCode}
+                      title="Copy code"
+                      className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
+                    >
+                      {copied ? (
+                        <Check className="h-3.5 w-3.5 text-accent" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetCode}
+                      title="Reset to starter code"
+                      className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Reset</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsFullscreen((f) => !f)}
+                      title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen editor'}
+                      className="rounded-md border border-border-subtle bg-surface p-1 text-content-secondary hover:text-content-primary"
+                    >
+                      {isFullscreen ? (
+                        <Minimize2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="min-h-0 flex-1">
+                  <Editor
+                    height="100%"
+                    language={langObj.monacoLang}
+                    theme={appTheme === 'dark' ? 'vs-dark' : 'light'}
+                    value={currentCode}
+                    onChange={handleCodeChange}
+                    onMount={(editor) => {
+                      editorRef.current = editor;
+                      editor.onDidChangeCursorPosition((evt) => {
+                        setCursorPos({
+                          line: evt.position.lineNumber,
+                          col: evt.position.column,
+                        });
+                      });
+                    }}
+                    options={{
+                      minimap: { enabled: false },
+                      fontSize: 13,
+                      lineNumbers: 'on',
+                      scrollBeyondLastLine: false,
+                      automaticLayout: true,
+                      tabSize: 2,
+                      wordWrap: 'on',
+                      padding: { top: 10 },
+                    }}
+                  />
+                </div>
+
+                {/* Live Telemetry Strip */}
+                <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-3 py-1 font-mono text-[11px] text-content-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                    <span className="text-content-secondary">Judge0 Sandbox: Online</span>
+                    <span className="hidden sm:inline">· UTF-8 · Tab Size: 2</span>
+                  </span>
+                  <span>
+                    Ln {cursorPos.line}, Col {cursorPos.col} · Autosaved
+                  </span>
+                </div>
+              </div>
+
+              {/* Vertical Resize Handle */}
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                onMouseDown={startConsoleResize}
+                className="h-1 cursor-row-resize rounded bg-transparent hover:bg-accent/70 transition-colors"
+              />
+
+              {/* Bottom Console Card */}
+              <div
+                style={{ height: `${consoleHeightPx}px` }}
+                className="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary"
+              >
+                <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3 py-1.5">
+                  <div role="tablist" className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={consoleTab === 'testcase'}
+                      onClick={() => setConsoleTab('testcase')}
+                      className={`inline-flex items-center gap-1.5 py-1 text-xs font-medium ${
+                        consoleTab === 'testcase'
+                          ? 'border-b-2 border-accent text-content-primary'
+                          : 'text-content-secondary'
+                      }`}
+                    >
+                      <Terminal className="h-3.5 w-3.5 text-accent" />
+                      Testcases &amp; Stdin
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={consoleTab === 'result'}
+                      onClick={() => setConsoleTab('result')}
+                      className={`inline-flex items-center gap-1.5 py-1 text-xs font-medium ${
+                        consoleTab === 'result'
+                          ? 'border-b-2 border-accent text-content-primary'
+                          : 'text-content-secondary'
+                      }`}
+                    >
+                      Assertion Output
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={consoleTab === 'trace'}
+                      onClick={() => setConsoleTab('trace')}
+                      className={`hidden items-center gap-1.5 py-1 text-xs font-medium sm:inline-flex ${
+                        consoleTab === 'trace'
+                          ? 'border-b-2 border-accent text-content-primary'
+                          : 'text-content-secondary'
+                      }`}
+                    >
+                      <Activity className="h-3.5 w-3.5" />
+                      Complexity Trace
+                    </button>
+                  </div>
+
+                  {lastRuntime !== null && (
+                    <span className="font-mono text-[11px] text-accent">
+                      ● RTT: {lastRuntime}ms
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-3 text-xs">
+                  {consoleTab === 'testcase' && (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(problem.sampleTestCases || []).map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setInputMode('samples');
+                              setActiveSampleIdx(idx);
+                            }}
+                            className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
+                              inputMode === 'samples' && activeSampleIdx === idx
+                                ? 'border-accent bg-accent text-neutral-950 font-semibold'
+                                : 'border-border-subtle bg-surface text-content-secondary'
+                            }`}
+                          >
+                            Case {idx + 1}
+                          </button>
+                        ))}
                         <button
-                          key={idx}
                           type="button"
-                          onClick={() => {
-                            setInputMode('samples');
-                            setActiveSampleIdx(idx);
-                          }}
+                          onClick={() => setInputMode('custom')}
                           className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
-                            inputMode === 'samples' && activeSampleIdx === idx
+                            inputMode === 'custom'
                               ? 'border-accent bg-accent text-neutral-950 font-semibold'
                               : 'border-border-subtle bg-surface text-content-secondary'
                           }`}
                         >
-                          Case {idx + 1}
+                          + Custom Stdin
                         </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setInputMode('custom')}
-                        className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
-                          inputMode === 'custom'
-                            ? 'border-accent bg-accent text-neutral-950 font-semibold'
-                            : 'border-border-subtle bg-surface text-content-secondary'
-                        }`}
-                      >
-                        Custom Stdin
-                      </button>
-                    </div>
-                  </div>
-
-                  {inputMode === 'custom' ? (
-                    <div>
-                      <label
-                        htmlFor="custom-stdin"
-                        className="mb-1 block font-mono text-[11px] text-content-muted"
-                      >
-                        Custom Standard Input (stdin)
-                      </label>
-                      <textarea
-                        id="custom-stdin"
-                        rows={4}
-                        value={customInput}
-                        onChange={(e) => setCustomInput(e.target.value)}
-                        placeholder="Enter custom test input..."
-                        className="cf-input font-mono text-xs"
-                      />
-                    </div>
-                  ) : (
-                    problem.sampleTestCases?.[activeSampleIdx] && (
-                      <div className="grid gap-2 font-mono sm:grid-cols-2">
-                        <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
-                          <span className="text-content-muted">Input:</span>
-                          <pre className="mt-1 whitespace-pre-wrap text-content-primary">
-                            {problem.sampleTestCases[activeSampleIdx].input}
-                          </pre>
-                        </div>
-                        <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
-                          <span className="text-content-muted">Expected Output:</span>
-                          <pre className="mt-1 whitespace-pre-wrap text-accent">
-                            {problem.sampleTestCases[activeSampleIdx].expectedOutput}
-                          </pre>
-                        </div>
                       </div>
-                    )
-                  )}
-                </div>
-              )}
 
-              {consoleTab === 'result' && (
-                <div className="space-y-3">
-                  {execError && (
-                    <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-red-400">
-                      {execError}
-                    </div>
-                  )}
-
-                  {(running ||
-                    (submitting &&
-                      (!submitResult ||
-                        submitResult.verdict === 'Pending' ||
-                        submitResult.verdict === 'Running'))) && (
-                    <div className="flex items-center gap-2 text-accent">
-                      <Clock className="h-4 w-4 animate-spin" />
-                      <span>
-                        {running
-                          ? 'Executing via Judge0...'
-                          : `Evaluating hidden test cases (${submitResult?.verdict || 'Pending'})...`}
-                      </span>
-                    </div>
-                  )}
-
-                  {runResult && !running && (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <VerdictBadge verdict={runResult.verdict} />
-                        <span className="font-mono text-content-secondary">
-                          {runResult.passedTestCases} / {runResult.totalTestCases} sample cases passed
-                        </span>
-                        <span className="font-mono text-content-muted">
-                          {runResult.executionTime} ms
-                        </span>
-                      </div>
-                      {runResult.results.map((r) => (
-                        <div
-                          key={r.caseIndex}
-                          className="rounded-lg border border-border-subtle bg-surface p-2.5 font-mono space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-content-primary">
-                              Case {r.caseIndex}
-                            </span>
-                            <VerdictBadge verdict={r.verdict} />
+                      {inputMode === 'custom' ? (
+                        <div>
+                          <label
+                            htmlFor="custom-stdin"
+                            className="mb-1 block font-mono text-[11px] text-content-muted"
+                          >
+                            Custom Standard Input (stdin)
+                          </label>
+                          <textarea
+                            id="custom-stdin"
+                            rows={3}
+                            value={customInput}
+                            onChange={(e) => setCustomInput(e.target.value)}
+                            placeholder="Enter custom test input..."
+                            className="cf-input font-mono text-xs"
+                          />
+                        </div>
+                      ) : (
+                        problem.sampleTestCases?.[activeSampleIdx] && (
+                          <div className="grid gap-2 font-mono sm:grid-cols-2">
+                            <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
+                              <span className="text-[11px] uppercase text-content-muted">
+                                Stdin Input
+                              </span>
+                              <pre className="mt-1 whitespace-pre-wrap text-content-primary">
+                                {problem.sampleTestCases[activeSampleIdx].input}
+                              </pre>
+                            </div>
+                            <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
+                              <span className="text-[11px] uppercase text-content-muted">
+                                Expected Output
+                              </span>
+                              <pre className="mt-1 whitespace-pre-wrap text-accent">
+                                {problem.sampleTestCases[activeSampleIdx].expectedOutput}
+                              </pre>
+                            </div>
                           </div>
-                          <div className="grid gap-2 sm:grid-cols-3">
-                            <div>
-                              <span className="text-content-muted">Input</span>
-                              <pre className="mt-0.5 whitespace-pre-wrap text-content-secondary">
-                                {r.input}
-                              </pre>
-                            </div>
-                            <div>
-                              <span className="text-content-muted">Output</span>
-                              <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
-                                {r.actualOutput ||
-                                  r.stderr ||
-                                  r.compileOutput ||
-                                  r.errorMessage ||
-                                  '(empty)'}
-                              </pre>
-                            </div>
-                            {r.expectedOutput !== null && (
-                              <div>
-                                <span className="text-content-muted">Expected</span>
-                                <pre className="mt-0.5 whitespace-pre-wrap text-accent">
-                                  {r.expectedOutput}
-                                </pre>
+                        )
+                      )}
+                    </div>
+                  )}
+
+                  {consoleTab === 'result' && (
+                    <div className="space-y-3">
+                      {execError && (
+                        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-red-400">
+                          {execError}
+                        </div>
+                      )}
+
+                      {(running ||
+                        (submitting &&
+                          (!submitResult ||
+                            submitResult.verdict === 'Pending' ||
+                            submitResult.verdict === 'Running'))) && (
+                        <div className="flex items-center gap-2 text-accent">
+                          <Clock className="h-4 w-4 animate-spin" />
+                          <span>
+                            {running
+                              ? 'Executing via Judge0...'
+                              : `Evaluating hidden test cases (${submitResult?.verdict || 'Pending'})...`}
+                          </span>
+                        </div>
+                      )}
+
+                      {runResult && !running && (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <VerdictBadge verdict={runResult.verdict} />
+                            <span className="font-mono text-content-secondary">
+                              {runResult.passedTestCases} / {runResult.totalTestCases} sample cases
+                              passed
+                            </span>
+                          </div>
+                          {runResult.results.map((r) => (
+                            <div
+                              key={r.caseIndex}
+                              className="rounded-lg border border-border-subtle bg-surface p-2.5 font-mono space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-semibold text-content-primary">
+                                  Case {r.caseIndex}
+                                </span>
+                                <VerdictBadge verdict={r.verdict} />
                               </div>
+                              <div className="grid gap-2 sm:grid-cols-3">
+                                <div>
+                                  <span className="text-content-muted">Input</span>
+                                  <pre className="mt-0.5 whitespace-pre-wrap text-content-secondary">
+                                    {r.input}
+                                  </pre>
+                                </div>
+                                <div>
+                                  <span className="text-content-muted">Output</span>
+                                  <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
+                                    {r.actualOutput ||
+                                      r.stderr ||
+                                      r.compileOutput ||
+                                      r.errorMessage ||
+                                      '(empty)'}
+                                  </pre>
+                                </div>
+                                {r.expectedOutput !== null && (
+                                  <div>
+                                    <span className="text-content-muted">Expected</span>
+                                    <pre className="mt-0.5 whitespace-pre-wrap text-accent">
+                                      {r.expectedOutput}
+                                    </pre>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {submitResult &&
+                        submitResult.verdict !== 'Pending' &&
+                        submitResult.verdict !== 'Running' && (
+                          <div className="rounded-lg border border-border-subtle bg-surface p-4 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-3">
+                                <VerdictBadge verdict={submitResult.verdict} />
+                                <span className="font-mono text-content-primary">
+                                  {submitResult.passedTestCases} / {submitResult.totalTestCases}{' '}
+                                  test cases passed
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-4 font-mono text-content-muted">
+                                <span>Runtime: {submitResult.executionTime} ms</span>
+                                <span>Memory: {submitResult.memoryUsed} KB</span>
+                              </div>
+                            </div>
+                            {(submitResult.compileOutput || submitResult.errorMessage) && (
+                              <pre className="max-h-32 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-red-400">
+                                {submitResult.compileOutput || submitResult.errorMessage}
+                              </pre>
                             )}
                           </div>
-                        </div>
-                      ))}
+                        )}
+
+                      {!running && !submitting && !runResult && !submitResult && !execError && (
+                        <p className="text-content-muted">
+                          Click <strong>Run Code</strong> to execute sample cases or{' '}
+                          <strong>Submit Solution</strong> to grade against hidden test cases.
+                        </p>
+                      )}
                     </div>
                   )}
 
-                  {submitResult &&
-                    submitResult.verdict !== 'Pending' &&
-                    submitResult.verdict !== 'Running' && (
-                      <div className="rounded-lg border border-border-subtle bg-surface p-4 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-3">
-                            <VerdictBadge verdict={submitResult.verdict} />
-                            <span className="font-mono text-content-primary">
-                              {submitResult.passedTestCases} / {submitResult.totalTestCases} test
-                              cases passed
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-4 font-mono text-content-muted">
-                            <span>Runtime: {submitResult.executionTime} ms</span>
-                            <span>Memory: {submitResult.memoryUsed} KB</span>
-                          </div>
-                        </div>
-                        {(submitResult.compileOutput || submitResult.errorMessage) && (
-                          <pre className="max-h-32 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-red-400">
-                            {submitResult.compileOutput || submitResult.errorMessage}
-                          </pre>
-                        )}
+                  {consoleTab === 'trace' && (
+                    <div className="grid gap-3 font-mono sm:grid-cols-3">
+                      <div className="rounded-lg border border-border-subtle bg-surface p-3">
+                        <span className="text-[11px] uppercase text-content-muted">
+                          Expected Time
+                        </span>
+                        <p className="mt-1 text-sm font-semibold text-accent">
+                          {problem.expectedTimeComplexity || '—'}
+                        </p>
                       </div>
-                    )}
-
-                  {!running && !submitting && !runResult && !submitResult && !execError && (
-                    <p className="text-content-muted">
-                      Click <strong>Run</strong> to test sample cases / custom stdin, or{' '}
-                      <strong>Submit</strong> to evaluate against hidden test cases.
-                    </p>
+                      <div className="rounded-lg border border-border-subtle bg-surface p-3">
+                        <span className="text-[11px] uppercase text-content-muted">
+                          Expected Space
+                        </span>
+                        <p className="mt-1 text-sm font-semibold text-content-primary">
+                          {problem.expectedSpaceComplexity || '—'}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-border-subtle bg-surface p-3">
+                        <span className="text-[11px] uppercase text-content-muted">
+                          Last Runtime
+                        </span>
+                        <p className="mt-1 text-sm font-semibold text-content-primary">
+                          {lastRuntime !== null ? `${lastRuntime} ms` : 'Run code to measure'}
+                        </p>
+                      </div>
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-          </div>
-        </section>
+
+                {/* Dedicated Bottom Action Bar */}
+                <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-3 py-2">
+                  <div className="hidden items-center gap-3 text-[11px] text-content-muted sm:flex">
+                    <span>
+                      Shortcuts:{' '}
+                      <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
+                        Ctrl+Enter
+                      </kbd>{' '}
+                      Run
+                    </span>
+                    <span>
+                      <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
+                        Ctrl+Shift+Enter
+                      </kbd>{' '}
+                      Submit
+                    </span>
+                  </div>
+
+                  <div className="ml-auto flex items-center gap-2">
+                    {!isAuthenticated ? (
+                      <Link to="/login" className="cf-btn-primary px-4 py-1.5 text-xs">
+                        Sign in to Run / Submit
+                      </Link>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          disabled={running || submitting}
+                          onClick={handleRun}
+                          className="cf-btn-secondary px-3.5 py-1.5 text-xs"
+                        >
+                          <Play className="h-3.5 w-3.5 text-accent" />
+                          {running ? 'Running...' : 'Run Code'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={running || submitting}
+                          onClick={handleSubmit}
+                          className="cf-btn-primary px-4 py-1.5 text-xs"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          {submitting ? 'Judging...' : 'Submit Solution'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
 
       {/* Problem Switcher Slide-over Drawer */}
@@ -1121,7 +1419,7 @@ export default function ProblemWorkspacePage() {
           aria-modal="true"
           aria-label="Problem switcher"
           onClick={() => setDrawerOpen(false)}
-          className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex bg-black/65 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1163,6 +1461,8 @@ export default function ProblemWorkspacePage() {
           </div>
         </div>
       )}
+
+      <QuickSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }
