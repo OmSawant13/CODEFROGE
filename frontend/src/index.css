@@ -46,13 +46,13 @@ body {
   display: flex;
 }
 
-/* Primary & Secondary Buttons (clean color transitions, no tap bounce) */
+/* Primary & Secondary Buttons with tactile press feedback */
 .cf-btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-accent-hover disabled:opacity-50 transition-colors duration-150;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
 }
 
 .cf-btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-elevated px-4 py-2 text-sm font-medium text-content-primary hover:border-neutral-500/50 disabled:opacity-50 transition-colors duration-150;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-elevated px-4 py-2 text-sm font-medium text-content-primary hover:border-neutral-500/50 active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
 }
 
 /* Subtle Developer Micro-Animations */
@@ -91,11 +91,13 @@ body {
 
 .cf-card-hover {
   transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 180ms ease,
     box-shadow 180ms ease;
 }
 
 .cf-card-hover:hover {
+  transform: translateY(-2px);
   border-color: rgba(255, 161, 22, 0.45);
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.25);
 }

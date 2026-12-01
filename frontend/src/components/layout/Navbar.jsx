@@ -115,7 +115,7 @@ export default function Navbar() {
               to={isAuthenticated ? '/dashboard' : '/'}
               className="flex shrink-0 items-center gap-2.5 group"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-neutral-950 shadow-sm">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-neutral-950 shadow-sm transition-transform group-hover:scale-105">
                 <Code2 className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
               </span>
               <div className="flex items-baseline gap-1.5">
