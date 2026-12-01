@@ -5,7 +5,7 @@
  * Skipped by plain `npm test` so CI without Docker still passes.
  */
 const { judge } = require('../src/judge');
-const { reapOrphanSandboxes } = require('../src/judge/sandbox');
+const { listSandboxes } = require('../src/judge/sandbox');
 
 const run = process.env.SANDBOX_IT === '1' ? describe : describe.skip;
 jest.setTimeout(120000);
@@ -18,10 +18,13 @@ const limits = { timeLimitSec: 1, memoryLimitKb: 128000 };
 const go = (language, sourceCode, testCases = SUM, extra = {}) =>
   judge({ language, sourceCode, testCases, ...limits, ...extra });
 
+const suiteStart = Date.now();
+
 run('sandbox (real Docker)', () => {
   afterAll(async () => {
-    // Every container must have been destroyed.
-    expect(await reapOrphanSandboxes()).toBe(0);
+    // Every container this suite created must have been destroyed.
+    const leftovers = (await listSandboxes()).filter((c) => c.createdAt >= suiteStart);
+    expect(leftovers).toHaveLength(0);
   });
 
   describe('accepts correct solutions in every language', () => {

@@ -51,7 +51,8 @@ docker build -t codeforge-sandbox:latest sandbox/
 cd backend
 cp ../.env.example .env   # Configure MONGODB_URI and JWT secrets
 npm install
-npm run seed              # Optional: seeds admin@codeforge.dev + 10 starter LeetCode problems
+npm run problems:build    # builds the problem set (needs Docker running)
+npm run seed              # loads the built problems + an admin user
 npm run dev
 ```
 
@@ -66,7 +67,7 @@ npm run dev
 ```bash
 cd backend && npm run lint && npm test
 cd backend && npm run test:sandbox      # real-Docker security & verdict tests
-cd backend && npm run verify:problems   # judge reference solutions against all test data
+cd backend && npm run problems:build    # generate tests + expected outputs from reference solutions
 cd frontend && npm run lint && npm run build
 ```
 

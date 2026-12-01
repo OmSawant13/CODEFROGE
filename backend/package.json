@@ -12,7 +12,7 @@
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\"",
     "test:sandbox": "NODE_ENV=test SANDBOX_IT=1 jest --runInBand tests/sandbox.integration.test.js",
     "sandbox:build": "docker build -t codeforge-sandbox:latest ../sandbox",
-    "verify:problems": "node src/utils/verifyProblems.js"
+    "problems:build": "node problems/build.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

@@ -90,6 +90,22 @@ const problemSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    // LeetCode-style function problems: { functionName, params[{name,type}], returnType,
+    // outputParam?, compareMode? }. null means a classic stdin/stdout problem.
+    // See src/judge/harness/types.js.
+    signature: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    hints: {
+      type: [String],
+      default: [],
+    },
+    // Link to the original problem this one is based on (statements are written independently).
+    leetcodeUrl: {
+      type: String,
+      default: '',
+    },
     starterCode: {
       type: starterCodeSchema,
       default: () => ({}),

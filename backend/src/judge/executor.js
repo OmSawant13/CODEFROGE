@@ -17,6 +17,7 @@ const { createSandbox } = require('./sandbox');
 
 const META_MARKER = '__CF_META__';
 const MAX_COMPILE_OUTPUT = 16 * 1024;
+const EXEC_RETRIES = 2;
 
 /**
  * Pulls the measurement line written by sandbox/run.sh out of stderr.
@@ -119,12 +120,20 @@ async function execute({ language, sourceCode, inputs, timeLimitSec, memoryLimit
 
     const runs = [];
     for (let i = 0; i < inputs.length; i += 1) {
-      const raw = await box.exec(['cf-run', String(limitSec), ...lang.run({ memoryMb })], {
-        input: inputs[i] ?? '',
-        timeoutMs: Math.ceil(limitSec * 1000) + 10000,
-        maxStdoutBytes: env.sandboxMaxOutputBytes,
-      });
-      const run = classifyRun(raw, { timeLimitSec: limitSec, memoryLimitKb });
+      let run;
+      // `ie` means cf-run never reported a measurement: the docker exec itself failed (Docker
+      // Desktop sometimes answers "No such exec instance" under load). Re-running the same code
+      // on the same input is harmless, so retry before blaming anyone.
+      for (let attempt = 0; attempt <= EXEC_RETRIES; attempt += 1) {
+        const raw = await box.exec(['cf-run', String(limitSec), ...lang.run({ memoryMb })], {
+          input: inputs[i] ?? '',
+          timeoutMs: Math.ceil(limitSec * 1000) + 10000,
+          maxStdoutBytes: env.sandboxMaxOutputBytes,
+        });
+        run = classifyRun(raw, { timeLimitSec: limitSec, memoryLimitKb });
+        if (run.status !== 'ie') break;
+        await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
+      }
       runs.push(run);
       if (shouldStop && shouldStop(run, i)) break;
     }

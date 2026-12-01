@@ -20,6 +20,9 @@ const crypto = require('crypto');
 const { env } = require('../config/env');
 
 const SANDBOX_LABEL = 'codeforge.sandbox';
+const CREATED_LABEL = 'codeforge.sandbox.created';
+// No judge job runs anywhere near this long, so an older sandbox is an orphan.
+const ORPHAN_AGE_MS = 10 * 60 * 1000;
 const SANDBOX_USER = '65534:65534';
 const STDERR_HEAD_BYTES = 64 * 1024;
 const STDERR_TAIL_CHARS = 4096;
@@ -133,6 +136,7 @@ async function createSandbox({ memoryMb }) {
     '--init',
     '--name', name,
     '--label', `${SANDBOX_LABEL}=1`,
+    '--label', `${CREATED_LABEL}=${Date.now()}`,
     '--network', 'none',
     '--cpus', String(env.sandboxCpus),
     '--memory', `${memoryMb}m`,
@@ -158,12 +162,30 @@ async function createSandbox({ memoryMb }) {
   return new Sandbox(name);
 }
 
-/** Removes sandbox containers left behind by a crashed worker. Call once on startup. */
-async function reapOrphanSandboxes() {
-  const res = await runDocker(['ps', '-aq', '--filter', `label=${SANDBOX_LABEL}`], {
-    timeoutMs: 15000,
-  });
-  const ids = res.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
+/** All sandbox containers on this Docker host, with their creation time. */
+async function listSandboxes() {
+  const res = await runDocker(
+    ['ps', '-a', '--filter', `label=${SANDBOX_LABEL}`, '--format', `{{.ID}} {{.Label "${CREATED_LABEL}"}}`],
+    { timeoutMs: 15000 }
+  );
+  return res.stdout
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [id, created] = l.split(' ');
+      return { id, createdAt: Number(created) || 0 };
+    });
+}
+
+/**
+ * Removes sandboxes left behind by a crashed process. Only containers older than ORPHAN_AGE_MS
+ * are touched: other API servers, workers or build scripts may share this Docker host, and their
+ * running sandboxes must survive our restart.
+ */
+async function reapOrphanSandboxes({ olderThanMs = ORPHAN_AGE_MS } = {}) {
+  const cutoff = Date.now() - olderThanMs;
+  const ids = (await listSandboxes()).filter((c) => c.createdAt < cutoff).map((c) => c.id);
   if (ids.length > 0) {
     await runDocker(['container', 'rm', '--force', ...ids], { timeoutMs: 60000 });
   }
@@ -185,6 +207,7 @@ async function isSandboxAvailable() {
 module.exports = {
   SandboxError,
   createSandbox,
+  listSandboxes,
   reapOrphanSandboxes,
   isSandboxAvailable,
 };

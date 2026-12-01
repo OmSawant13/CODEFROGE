@@ -47,6 +47,7 @@ async function runSampleTests({ problemId, language, sourceCode, customInput }) 
     testCases: cases.map((tc) => ({ input: tc.input, expectedOutput: tc.expectedOutput })),
     timeLimitSec: problem.timeLimit,
     memoryLimitKb: problem.memoryLimit,
+    signature: problem.signature || null,
     stopOnFirstFailure: false, // show every sample result in the editor
   });
 
@@ -87,7 +88,10 @@ async function runSampleTests({ problemId, language, sourceCode, customInput }) 
       caseIndex: i + 1,
       input: cases[i].input,
       expectedOutput: cases[i].expectedOutput,
-      actualOutput: c.stdout,
+      // Function problems: the returned value; classic problems: everything printed.
+      actualOutput: c.output,
+      // What the user printed themselves (debug output) in function problems.
+      stdout: problem.signature ? c.stdout : '',
       stderr: c.stderr,
       compileOutput: '',
       errorMessage: c.status === 'ok' ? '' : c.verdict,
@@ -257,6 +261,7 @@ async function processSubmissionJob(submissionId) {
       testCases,
       timeLimitSec: problem.timeLimit,
       memoryLimitKb: problem.memoryLimit,
+      signature: problem.signature || null,
       stopOnFirstFailure: true, // like LeetCode/Codeforces: stop at the first failing test
     });
   } catch (err) {

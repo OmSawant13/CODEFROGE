@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Clock,
   Copy,
   FileText,
@@ -36,6 +35,7 @@ import { DifficultyBadge, VerdictBadge } from '../components/common/Badges';
 import FormattedText from '../components/common/FormattedText';
 import ProblemDiscussionsTab from '../components/problem/ProblemDiscussionsTab';
 import SampleVisualizer from '../components/problem/SampleVisualizer';
+import ArgsView from '../components/problem/ArgsView';
 import SideRail from '../components/layout/SideRail';
 import QuickSearchModal from '../components/layout/QuickSearchModal';
 import Spinner from '../components/common/Spinner';
@@ -66,7 +66,7 @@ export default function ProblemWorkspacePage() {
   const [leftTab, setLeftTab] = useState('description');
   const [problemSubmissions, setProblemSubmissions] = useState([]);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
-  const [hintExpanded, setHintExpanded] = useState(false);
+  const [hintsShown, setHintsShown] = useState(0);
   const [linkCopied, setLinkCopied] = useState(false);
 
   // Focus Stopwatch
@@ -135,7 +135,7 @@ export default function ProblemWorkspacePage() {
       setExecError('');
       setActiveSampleIdx(0);
       setInputMode('samples');
-      setHintExpanded(false);
+      setHintsShown(0);
       setElapsedSeconds(0);
       try {
         const res = await problemApi.getProblemBySlug(slug);
@@ -146,7 +146,7 @@ export default function ProblemWorkspacePage() {
 
         const initialCode = {};
         for (const lang of LANGUAGES) {
-          const draftKey = `codeforge_draft_${slug}_${lang.id}`;
+          const draftKey = `runlane_draft_v2_${slug}_${lang.id}`;
           const savedDraft = localStorage.getItem(draftKey);
           initialCode[lang.id] =
             savedDraft !== null
@@ -190,7 +190,7 @@ export default function ProblemWorkspacePage() {
     const next = val ?? '';
     setCodeByLang((prev) => ({ ...prev, [language]: next }));
     try {
-      localStorage.setItem(`codeforge_draft_${slug}_${language}`, next);
+      localStorage.setItem(`runlane_draft_v2_${slug}_${language}`, next);
     } catch {
       // Ignore storage errors
     }
@@ -719,7 +719,17 @@ export default function ProblemWorkspacePage() {
                       <h1 className="text-xl font-bold text-content-primary">
                         {problemNumber}. {problem.title}
                       </h1>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3">
+                        {problem.leetcodeUrl && (
+                          <a
+                            href={problem.leetcodeUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-content-muted hover:text-content-primary"
+                          >
+                            Original on LeetCode ↗
+                          </a>
+                        )}
                         {problem.solved && (
                           <span className="rounded bg-success-muted px-2 py-0.5 text-xs font-semibold text-success">
                             Solved
@@ -895,29 +905,27 @@ export default function ProblemWorkspacePage() {
                       </div>
                     )}
 
-                    {/* Collapsible Hint / Editorial Preview Accordion */}
-                    {problem.editorial && (
-                      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
-                        <button
-                          type="button"
-                          onClick={() => setHintExpanded((v) => !v)}
-                          aria-expanded={hintExpanded}
-                          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-medium text-content-primary hover:bg-surface-elevated"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <Lightbulb className="h-3.5 w-3.5 text-content-muted" />
-                            <span>Show a hint</span>
-                          </span>
-                          {hintExpanded ? (
-                            <ChevronUp className="h-4 w-4 text-content-muted" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4 text-content-muted" />
-                          )}
-                        </button>
-                        {hintExpanded && (
-                          <div className="border-t border-border-subtle px-3.5 py-3 text-xs text-content-secondary">
-                            <FormattedText text={problem.editorial} />
+                    {/* Hints: revealed one at a time, so the user still does the thinking */}
+                    {problem.hints?.length > 0 && (
+                      <div className="space-y-2">
+                        {problem.hints.slice(0, hintsShown).map((h, i) => (
+                          <div key={i} className="rounded-lg border border-border-subtle bg-surface px-3.5 py-3 text-sm">
+                            <span className="mb-1 block text-xs text-content-muted">Hint {i + 1}</span>
+                            <FormattedText text={h} className="text-content-secondary" />
                           </div>
+                        ))}
+                        {hintsShown < problem.hints.length && (
+                          <button
+                            type="button"
+                            onClick={() => setHintsShown((n) => n + 1)}
+                            className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-3.5 py-2 text-sm text-content-secondary hover:border-border-strong hover:text-content-primary"
+                          >
+                            <Lightbulb className="h-4 w-4" />
+                            {hintsShown === 0 ? 'Stuck? Show a hint' : 'Show another hint'}
+                            <span className="text-content-muted">
+                              {hintsShown + 1}/{problem.hints.length}
+                            </span>
+                          </button>
                         )}
                       </div>
                     )}
@@ -1295,14 +1303,20 @@ export default function ProblemWorkspacePage() {
                             htmlFor="custom-stdin"
                             className="mb-1 block font-mono text-[11px] text-content-muted"
                           >
-                            Custom input
+                            {problem.signature
+                              ? `Custom input: one JSON value per line (${problem.signature.params.map((p) => p.name).join(', ')})`
+                              : 'Custom input'}
                           </label>
                           <textarea
                             id="custom-stdin"
-                            rows={3}
+                            rows={Math.max(3, (problem.signature?.params.length || 0) + 1)}
                             value={customInput}
                             onChange={(e) => setCustomInput(e.target.value)}
-                            placeholder="Enter custom test input..."
+                            placeholder={
+                              problem.signature
+                                ? `One line per parameter, e.g.\n${(problem.sampleTestCases?.[0]?.input || '').split('\n').slice(0, 3).join('\n')}`
+                                : 'Enter custom test input...'
+                            }
                             className="cf-input font-mono text-xs"
                           />
                         </div>
@@ -1313,9 +1327,12 @@ export default function ProblemWorkspacePage() {
                               <span className="text-xs text-content-muted">
                                 Input
                               </span>
-                              <pre className="mt-1 whitespace-pre-wrap text-content-primary">
-                                {problem.sampleTestCases[activeSampleIdx].input}
-                              </pre>
+                              <div className="mt-1">
+                                <ArgsView
+                                  signature={problem.signature}
+                                  input={problem.sampleTestCases[activeSampleIdx].input}
+                                />
+                              </div>
                             </div>
                             <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
                               <span className="text-xs text-content-muted">
@@ -1374,31 +1391,48 @@ export default function ProblemWorkspacePage() {
                                 </span>
                                 <VerdictBadge verdict={r.verdict} />
                               </div>
-                              <div className="grid gap-2 sm:grid-cols-3">
+                              <div className="grid gap-3 font-sans sm:grid-cols-2">
                                 <div>
-                                  <span className="text-content-muted">Input</span>
-                                  <pre className="mt-0.5 whitespace-pre-wrap text-content-secondary">
-                                    {r.input}
-                                  </pre>
+                                  <span className="text-xs text-content-muted">Input</span>
+                                  <div className="mt-1">
+                                    <ArgsView signature={problem.signature} input={r.input} />
+                                  </div>
                                 </div>
-                                <div>
-                                  <span className="text-content-muted">Output</span>
-                                  <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
-                                    {r.actualOutput ||
-                                      r.stderr ||
-                                      r.compileOutput ||
-                                      r.errorMessage ||
-                                      '(empty)'}
-                                  </pre>
-                                </div>
-                                {r.expectedOutput !== null && (
+                                <div className="grid content-start gap-2">
                                   <div>
-                                    <span className="text-content-muted">Expected</span>
-                                    <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
-                                      {r.expectedOutput}
+                                    <span className="text-xs text-content-muted">Output</span>
+                                    <pre
+                                      className={`mt-0.5 overflow-x-auto whitespace-pre-wrap break-all rounded-md px-2.5 py-1.5 font-mono text-[13px] ${
+                                        r.passed || r.expectedOutput === null
+                                          ? 'bg-surface-elevated text-content-primary'
+                                          : 'bg-red-500/10 text-red-600 dark:text-red-300'
+                                      }`}
+                                    >
+                                      {r.actualOutput ?? '(no output)'}
                                     </pre>
                                   </div>
-                                )}
+                                  {r.expectedOutput !== null && (
+                                    <div>
+                                      <span className="text-xs text-content-muted">Expected</span>
+                                      <pre className="mt-0.5 overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-surface-elevated px-2.5 py-1.5 font-mono text-[13px] text-content-primary">
+                                        {r.expectedOutput}
+                                      </pre>
+                                    </div>
+                                  )}
+                                  {r.stdout && (
+                                    <div>
+                                      <span className="text-xs text-content-muted">Stdout (your prints)</span>
+                                      <pre className="mt-0.5 max-h-32 overflow-auto whitespace-pre-wrap rounded-md bg-surface-elevated px-2.5 py-1.5 font-mono text-[13px] text-content-secondary">
+                                        {r.stdout}
+                                      </pre>
+                                    </div>
+                                  )}
+                                  {(r.compileOutput || r.stderr) && (
+                                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-red-500/10 px-2.5 py-1.5 font-mono text-[12.5px] text-red-600 dark:text-red-300">
+                                      {r.compileOutput || r.stderr}
+                                    </pre>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           ))}
