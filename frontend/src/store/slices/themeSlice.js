@@ -2,9 +2,9 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const STORAGE_KEY = 'color-scheme';
 
+// Runlane is a dark-first brand: with no saved choice we use dark, not the OS setting.
 function getSystemTheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 function getStoredPreference() {

@@ -32,7 +32,7 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center px-4 py-12">
       <div className="w-full rounded-xl border border-border-subtle bg-surface-secondary p-6 sm:p-8">
-        <h1 className="text-xl font-bold text-content-primary">Create your CodeForge account</h1>
+        <h1 className="text-xl font-bold text-content-primary">Create your Runlane account</h1>
         <p className="mt-1 text-sm text-content-secondary">
           Start practicing DSA problems and competing in coding contests.
         </p>

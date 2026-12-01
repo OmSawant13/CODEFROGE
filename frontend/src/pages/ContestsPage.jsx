@@ -33,7 +33,7 @@ export default function ContestsPage() {
 
   const statusBadge = (status) => {
     const map = {
-      live: 'border-accent bg-accent text-neutral-950 font-semibold',
+      live: 'border-accent bg-accent text-accent-ink font-semibold',
       upcoming: 'border-amber-500/30 bg-accent-muted text-accent',
       completed: 'border-border-subtle bg-surface text-content-muted',
     };

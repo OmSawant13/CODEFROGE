@@ -102,7 +102,7 @@ export default function ProblemsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="font-mono text-xs uppercase tracking-wider text-accent">
-            CodeForge Practice Arena
+            Practice
           </span>
           <h1 className="mt-1 text-2xl font-bold text-content-primary">
             Algorithm &amp; Data Structure Challenges
@@ -166,7 +166,7 @@ export default function ProblemsPage() {
           }}
           className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
             topic === ''
-              ? 'border-accent bg-accent text-neutral-950 font-semibold'
+              ? 'border-accent bg-accent text-accent-ink font-semibold'
               : 'border-border-subtle bg-surface-secondary text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -182,7 +182,7 @@ export default function ProblemsPage() {
             }}
             className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               topic === cat
-                ? 'border-accent bg-accent text-neutral-950 font-semibold'
+                ? 'border-accent bg-accent text-accent-ink font-semibold'
                 : 'border-border-subtle bg-surface-secondary text-content-secondary hover:text-content-primary'
             }`}
           >

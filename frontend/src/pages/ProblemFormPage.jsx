@@ -169,7 +169,7 @@ export default function ProblemFormPage() {
                 onClick={() => toggleTag(cat)}
                 className={`rounded-full border px-2.5 py-1 text-xs ${
                   tags.includes(cat)
-                    ? 'border-accent bg-accent text-neutral-950 font-semibold'
+                    ? 'border-accent bg-accent text-accent-ink font-semibold'
                     : 'border-border-subtle bg-surface-secondary text-content-secondary'
                 }`}
               >

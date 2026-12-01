@@ -44,7 +44,7 @@ export default function App() {
 
   return (
     <Routes>
-      {/* Full-viewport CodeForge Studio IDE (has its own Studio Top Bar + SideRail) */}
+      {/* Full-viewport problem workspace (has its own top bar) */}
       <Route path="/problems/:slug" element={<ProblemWorkspacePage />} />
 
       <Route element={<MainLayout />}>

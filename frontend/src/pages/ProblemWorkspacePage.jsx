@@ -370,10 +370,10 @@ export default function ProblemWorkspacePage() {
         'editor.background': '#141417',
         'editor.foreground': '#eff1f6',
         'editor.lineHighlightBackground': '#1f1f24',
-        'editorCursor.foreground': '#ffa116',
+        'editorCursor.foreground': '#5b85ff',
         'editorLineNumber.foreground': '#52525b',
-        'editorLineNumber.activeForeground': '#ffa116',
-        'editor.selectionBackground': '#ffa11630',
+        'editorLineNumber.activeForeground': '#5b85ff',
+        'editor.selectionBackground': '#5b85ff33',
         'editorGutter.background': '#141417',
       },
     });
@@ -435,7 +435,7 @@ export default function ProblemWorkspacePage() {
     window.addEventListener('mouseup', onMouseUp);
   };
 
-  if (loading) return <Spinner label="Loading CodeForge Studio..." />;
+  if (loading) return <Spinner label="Loading problem..." />;
   if (error || !problem) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
@@ -468,11 +468,11 @@ export default function ProblemWorkspacePage() {
         {/* Left: Brand + Problem Switcher Breadcrumb */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-neutral-950">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-ink">
               <Code2 className="h-4 w-4 stroke-[2.5]" />
             </span>
             <span className="hidden font-mono text-sm font-bold tracking-tight sm:inline">
-              CodeForge
+              Runlane
             </span>
           </Link>
 
@@ -603,7 +603,7 @@ export default function ProblemWorkspacePage() {
 
           <Link
             to={isAuthenticated && user ? `/u/${user.username}` : '/login'}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-accent font-mono text-xs font-bold text-neutral-950"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-accent font-mono text-xs font-bold text-accent-ink"
             title={isAuthenticated && user ? user.username : 'Sign in'}
           >
             {isAuthenticated && user ? user.username[0].toUpperCase() : <UserIcon className="h-3.5 w-3.5" />}
@@ -1240,7 +1240,7 @@ export default function ProblemWorkspacePage() {
                             }}
                             className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
                               inputMode === 'samples' && activeSampleIdx === idx
-                                ? 'border-accent bg-accent text-neutral-950 font-semibold'
+                                ? 'border-accent bg-accent text-accent-ink font-semibold'
                                 : 'border-border-subtle bg-surface text-content-secondary'
                             }`}
                           >
@@ -1252,7 +1252,7 @@ export default function ProblemWorkspacePage() {
                           onClick={() => setInputMode('custom')}
                           className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
                             inputMode === 'custom'
-                              ? 'border-accent bg-accent text-neutral-950 font-semibold'
+                              ? 'border-accent bg-accent text-accent-ink font-semibold'
                               : 'border-border-subtle bg-surface text-content-secondary'
                           }`}
                         >

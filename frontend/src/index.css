@@ -3,23 +3,63 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
-  --bg-primary: light-dark(#f4efe6, #0f0f0f);
-  --bg-secondary: light-dark(#faf6ee, #1a1a1a);
-  --bg-elevated: light-dark(#ebe4d6, #262626);
-  --border-subtle: light-dark(#ddd4c3, #2e2e2e);
-  --text-primary: light-dark(#1f1a14, #eff1f6);
-  --text-secondary: light-dark(#574f44, #a1a1aa);
-  --text-muted: light-dark(#7c7265, #71717a);
-  --accent-muted: light-dark(rgba(217, 119, 6, 0.14), rgba(255, 161, 22, 0.12));
-}
-
-:root:has(> head > meta[name='color-scheme'][content='dark']) {
-  color-scheme: dark;
-}
-
-:root:has(> head > meta[name='color-scheme'][content='light']) {
+  /* Runlane light theme */
   color-scheme: light;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f7f8fa;
+  --bg-elevated: #eef0f5;
+  --border-subtle: #e3e6ee;
+  --border-strong: #c9cdd9;
+  --text-primary: #0a0b10;
+  --text-secondary: #4a5068;
+  --text-muted: #757b93;
+  --accent-rgb: 52 97 245;
+  --accent-hover: #2a52db;
+  --accent-muted: rgba(52, 97, 245, 0.1);
+  --accent-ink: #ffffff;
+  --success-rgb: 21 128 61;
+  --success-muted: rgba(21, 128, 61, 0.1);
+  --solid-bg: #0a0b10;
+  --solid-ink: #ffffff;
+  --grid-line: rgba(10, 11, 16, 0.05);
+}
+
+:root[data-theme='dark'] {
+  /* Runlane dark theme (default) */
+  color-scheme: dark;
+  --bg-primary: #0a0b10;
+  --bg-secondary: #0f1118;
+  --bg-elevated: #161925;
+  --border-subtle: #232736;
+  --border-strong: #343a50;
+  --text-primary: #e8eaf2;
+  --text-secondary: #a3a8ba;
+  --text-muted: #6f758b;
+  --accent-rgb: 91 133 255;
+  --accent-hover: #7a9cff;
+  --accent-muted: rgba(91, 133, 255, 0.14);
+  --accent-ink: #ffffff;
+  --success-rgb: 156 255 87;
+  --success-muted: rgba(156, 255, 87, 0.1);
+  --solid-bg: #e8eaf2;
+  --solid-ink: #0a0b10;
+  --grid-line: rgba(255, 255, 255, 0.035);
+}
+
+html {
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+::selection {
+  background: var(--accent-muted);
+}
+
+/* Faint engineering-paper grid used behind hero areas */
+.rl-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 body {
@@ -30,7 +70,7 @@ body {
 
 /* Deferred post-interaction form validation */
 .cf-input {
-  @apply w-full rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent transition-colors;
+  @apply w-full rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-sm text-content-primary placeholder:text-content-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 transition-colors;
 }
 
 .cf-input:user-invalid {
@@ -46,13 +86,21 @@ body {
   display: flex;
 }
 
-/* Primary & Secondary Buttons with tactile press feedback */
+/* Buttons: solid (primary), outline (secondary), accent (blue, for the single key action) */
 .cf-btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-solid px-4 py-2 text-sm font-semibold text-solid-ink hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
 }
 
 .cf-btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-elevated px-4 py-2 text-sm font-medium text-content-primary hover:border-neutral-500/50 active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border-subtle bg-transparent px-4 py-2 text-sm font-medium text-content-primary hover:border-border-strong hover:bg-surface-elevated active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
+}
+
+.cf-btn-accent {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 transition-all duration-150;
+}
+
+kbd {
+  @apply rounded border border-border-subtle bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] text-content-muted;
 }
 
 /* Subtle Developer Micro-Animations */
@@ -98,7 +146,7 @@ body {
 
 .cf-card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 161, 22, 0.45);
+  border-color: var(--border-strong);
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.25);
 }
 

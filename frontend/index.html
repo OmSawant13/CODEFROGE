@@ -3,29 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
     <script>
+      // Runlane is dark by default; a saved choice from the theme toggle wins.
       (function () {
+        var theme = 'dark';
         try {
           var stored = localStorage.getItem('color-scheme');
-          var meta = document.querySelector('meta[name="color-scheme"]');
-          if (stored === 'light' || stored === 'dark') {
-            meta.content = stored;
-            document.documentElement.dataset.theme = stored;
-          } else {
-            meta.content = 'light dark';
-            var prefersDark =
-              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
-          }
-        } catch (e) {
-          document.documentElement.dataset.theme = 'dark';
-        }
+          if (stored === 'light' || stored === 'dark') theme = stored;
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="color-scheme"]').content = theme;
       })();
     </script>
-    <title>CodeForge — Online Coding Judge & Contest Arena</title>
+    <title>Runlane · Practice coding problems</title>
+    <meta name="description" content="Practice coding interview problems in Python, JavaScript, Java and C++. Run your code in a real sandbox and see exactly where it breaks." />
   </head>
-  <body class="bg-surface text-content-primary antialiased selection:bg-amber-500/25 selection:text-amber-300">
+  <body class="bg-surface font-sans text-content-primary antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

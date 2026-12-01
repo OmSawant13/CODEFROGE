@@ -172,7 +172,7 @@ export default function AdminDashboardPage() {
                         }
                         className={`rounded px-2.5 py-1 font-medium ${
                           u.contestManagerApproved
-                            ? 'bg-accent text-neutral-950 font-semibold'
+                            ? 'bg-accent text-accent-ink font-semibold'
                             : 'bg-surface-elevated text-content-secondary'
                         }`}
                       >

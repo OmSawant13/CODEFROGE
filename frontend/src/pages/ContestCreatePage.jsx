@@ -70,7 +70,7 @@ export default function ContestCreatePage() {
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="CodeForge Weekly Round #1"
+            placeholder="Runlane Weekly #1"
             className="cf-input mt-1"
           />
         </div>

@@ -159,7 +159,7 @@ export default function DashboardPage() {
                     }}
                   />
                   <Bar dataKey="submissions" name="Total" fill="#52525b" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="accepted" name="Accepted" fill="#ffa116" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="accepted" name="Accepted" fill="#5b85ff" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

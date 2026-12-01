@@ -249,7 +249,7 @@ export default function ProfilePage() {
                       color: '#eff1f6',
                     }}
                   />
-                  <Bar dataKey="solvedProblems" name="Problems Solved" fill="#ffa116" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="solvedProblems" name="Problems Solved" fill="#5b85ff" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

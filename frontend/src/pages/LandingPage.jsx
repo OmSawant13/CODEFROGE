@@ -103,7 +103,7 @@ export default function LandingPage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-neutral-500/80" />
                 <span className="ml-2 font-mono text-xs text-content-secondary">two-sum.cpp</span>
               </div>
-              <span className="rounded bg-accent px-2 py-0.5 font-mono text-[11px] font-semibold text-neutral-950">
+              <span className="rounded bg-accent px-2 py-0.5 font-mono text-[11px] font-semibold text-accent-ink">
                 Accepted · 12 ms
               </span>
             </div>

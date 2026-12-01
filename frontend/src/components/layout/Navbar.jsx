@@ -2,21 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  Award,
   BarChart3,
   Bell,
-  ChevronDown,
-  Code2,
   FileCode2,
   Flame,
-  ListChecks,
   LogOut,
   Menu,
   Moon,
   Search,
   ShieldCheck,
   Sun,
-  Trophy,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -24,6 +19,19 @@ import { logoutUser } from '../../store/slices/authSlice';
 import { toggleColorScheme } from '../../store/slices/themeSlice';
 import { userApi } from '../../api/userApi';
 import QuickSearchModal from './QuickSearchModal';
+import Logo from '../brand/Logo';
+
+const PRIMARY_LINKS = [
+  { to: '/problems', label: 'Problems' },
+  { to: '/contests', label: 'Contests' },
+  { to: '/leaderboard', label: 'Leaderboard' },
+];
+
+const iconButton =
+  'flex h-9 w-9 items-center justify-center rounded-lg text-content-secondary transition-colors hover:bg-surface-elevated hover:text-content-primary';
+
+const menuItem =
+  'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-content-secondary hover:bg-surface-elevated hover:text-content-primary';
 
 export default function Navbar() {
   const dispatch = useDispatch();
@@ -41,7 +49,7 @@ export default function Navbar() {
   const profileMenuRef = useRef(null);
   const notifRef = useRef(null);
 
-  // Global Cmd/Ctrl + K shortcut for Quick Problem Search
+  // Cmd/Ctrl + K opens problem search from anywhere.
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -53,7 +61,6 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close popovers on outside click
   useEffect(() => {
     const onClickOutside = (e) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
@@ -99,108 +106,59 @@ export default function Navbar() {
     user?.role === 'admin' || (user?.role === 'contest_manager' && user?.contestManagerApproved);
 
   const navLinkClass = ({ isActive }) =>
-    `group relative inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
+    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-surface-elevated text-content-primary after:absolute after:inset-x-2.5 after:-bottom-[11px] after:h-[2px] after:bg-accent'
-        : 'text-content-secondary hover:bg-surface-elevated/60 hover:text-content-primary'
+        ? 'bg-surface-elevated text-content-primary'
+        : 'text-content-secondary hover:text-content-primary'
     }`;
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface-secondary/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface/85 backdrop-blur-lg">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          {/* Left: Brand + Primary Navigation */}
-          <div className="flex items-center gap-5">
-            <Link
-              to={isAuthenticated ? '/dashboard' : '/'}
-              className="flex shrink-0 items-center gap-2.5 group"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-neutral-950 shadow-sm transition-transform group-hover:scale-105">
-                <Code2 className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              </span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-mono text-[15px] font-bold tracking-tight text-content-primary">
-                  CodeForge
-                </span>
-                <span className="hidden rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent xl:inline-block">
-                  Judge
-                </span>
-              </div>
+          <div className="flex items-center gap-6">
+            <Link to={isAuthenticated ? '/problems' : '/'} aria-label="Runlane home">
+              <Logo />
             </Link>
-
-            <span className="hidden h-5 w-px bg-border-subtle md:block" aria-hidden="true" />
-
             <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-              <NavLink to="/problems" className={navLinkClass}>
-                <ListChecks className="h-3.5 w-3.5 text-content-muted group-hover:text-accent" aria-hidden="true" />
-                <span>Problems</span>
-              </NavLink>
-              <NavLink to="/contests" className={navLinkClass}>
-                <Trophy className="h-3.5 w-3.5 text-content-muted group-hover:text-accent" aria-hidden="true" />
-                <span>Contests</span>
-              </NavLink>
-              <NavLink to="/leaderboard" className={navLinkClass}>
-                <Award className="h-3.5 w-3.5 text-content-muted group-hover:text-accent" aria-hidden="true" />
-                <span>Leaderboard</span>
-              </NavLink>
-              {isAuthenticated && (
-                <>
-                  <NavLink to="/dashboard" className={navLinkClass}>
-                    <BarChart3 className="h-3.5 w-3.5 text-content-muted group-hover:text-accent" aria-hidden="true" />
-                    <span>Dashboard</span>
-                  </NavLink>
-                  <NavLink to="/submissions" className={navLinkClass}>
-                    <FileCode2 className="h-3.5 w-3.5 text-content-muted group-hover:text-accent" aria-hidden="true" />
-                    <span>Submissions</span>
-                  </NavLink>
-                </>
-              )}
-              {user?.role === 'admin' && (
-                <NavLink to="/admin" className={navLinkClass}>
-                  <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                  <span>Admin</span>
+              {PRIMARY_LINKS.map((l) => (
+                <NavLink key={l.to} to={l.to} className={navLinkClass}>
+                  {l.label}
                 </NavLink>
-              )}
+              ))}
               {canManageContests && user?.role !== 'admin' && (
                 <NavLink to="/admin/contests/new" className={navLinkClass}>
-                  <span>Manage Contests</span>
+                  New contest
                 </NavLink>
               )}
             </nav>
           </div>
 
-          {/* Right: Command Search, Stats Pill, Notifications, Theme & Account Menu */}
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Quick Search Trigger */}
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label="Search problems"
-              className="hidden items-center gap-2.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs text-content-muted hover:border-neutral-500/60 hover:text-content-primary sm:inline-flex transition-colors"
+              className="hidden h-9 items-center gap-3 rounded-lg border border-border-subtle px-3 text-sm text-content-muted transition-colors hover:border-border-strong hover:text-content-secondary lg:inline-flex"
             >
-              <Search className="h-3.5 w-3.5 text-content-muted" aria-hidden="true" />
-              <span className="hidden lg:inline">Search problems...</span>
-              <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-[10px] text-content-muted">
-                ⌘K
-              </kbd>
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>Search problems</span>
+              <kbd>⌘K</kbd>
             </button>
-
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search problems"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-content-secondary hover:text-content-primary sm:hidden"
+              className={`${iconButton} lg:hidden`}
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            {/* Theme Toggle */}
             <button
               type="button"
               onClick={() => dispatch(toggleColorScheme())}
               aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-content-secondary hover:border-neutral-500/60 hover:text-content-primary transition-colors"
+              title={resolved === 'dark' ? 'Light theme' : 'Dark theme'}
+              className={iconButton}
             >
               {resolved === 'dark' ? (
                 <Sun className="h-4 w-4" aria-hidden="true" />
@@ -211,43 +169,38 @@ export default function Navbar() {
 
             {isAuthenticated && user ? (
               <>
-                {/* Streak & Points Pill */}
-                <Link
-                  to="/dashboard"
-                  title="Streak & Total Points"
-                  className="hidden items-center gap-2 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs xl:inline-flex hover:border-accent/50 transition-colors"
-                >
-                  <span className="inline-flex items-center gap-1 text-accent">
-                    <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                    {user.currentStreak ?? 0}d
-                  </span>
-                  <span className="h-3 w-px bg-border-subtle" aria-hidden="true" />
-                  <span className="text-content-primary">{user.totalPoints ?? 0} pts</span>
-                </Link>
+                {(user.currentStreak ?? 0) > 0 && (
+                  <Link
+                    to="/dashboard"
+                    title="Days in a row you solved something"
+                    className="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-content-secondary hover:bg-surface-elevated xl:inline-flex"
+                  >
+                    <Flame className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                    {user.currentStreak}
+                  </Link>
+                )}
 
-                {/* Notifications Popover */}
                 <div ref={notifRef} className="relative hidden sm:block">
                   <button
                     type="button"
                     onClick={() => setNotifOpen((o) => !o)}
-                    aria-label="Notifications"
+                    aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
                     aria-expanded={notifOpen}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-content-secondary hover:border-neutral-500/60 hover:text-content-primary transition-colors"
+                    className={`${iconButton} relative`}
                   >
                     <Bell className="h-4 w-4" aria-hidden="true" />
                     {unreadCount > 0 && (
-                      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" />
+                      <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-surface" />
                     )}
                   </button>
-
                   {notifOpen && (
-                    <div className="cf-panel-pop absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
-                      <div className="border-b border-border-subtle bg-surface-elevated px-3.5 py-2.5 text-xs font-semibold text-content-primary">
+                    <div className="cf-panel-pop absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl shadow-black/30">
+                      <div className="border-b border-border-subtle px-4 py-3 text-sm font-semibold">
                         Notifications
                       </div>
-                      <div className="max-h-64 overflow-y-auto divide-y divide-border-subtle">
+                      <div className="max-h-72 divide-y divide-border-subtle overflow-y-auto">
                         {notifications.length === 0 ? (
-                          <p className="p-4 text-center text-xs text-content-muted">
+                          <p className="p-5 text-center text-sm text-content-muted">
                             You&apos;re all caught up.
                           </p>
                         ) : (
@@ -256,11 +209,11 @@ export default function Navbar() {
                               key={n._id}
                               type="button"
                               onClick={() => !n.read && handleMarkRead(n._id)}
-                              className={`block w-full px-3.5 py-2.5 text-left text-xs ${
-                                n.read ? 'opacity-60' : 'bg-accent-muted/40'
+                              className={`block w-full px-4 py-3 text-left text-sm ${
+                                n.read ? 'opacity-60' : 'bg-accent-muted'
                               }`}
                             >
-                              <p className="font-semibold text-content-primary">{n.title}</p>
+                              <p className="font-medium text-content-primary">{n.title}</p>
                               <p className="mt-0.5 text-content-secondary">{n.message}</p>
                             </button>
                           ))
@@ -270,72 +223,46 @@ export default function Navbar() {
                   )}
                 </div>
 
-                {/* User Account Dropdown */}
                 <div ref={profileMenuRef} className="relative hidden sm:block">
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((o) => !o)}
                     aria-expanded={profileMenuOpen}
-                    className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface py-1 pl-1.5 pr-2.5 text-xs font-medium text-content-primary hover:border-accent/50 transition-colors"
+                    aria-label="Account menu"
+                    className="ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90"
                   >
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent font-mono text-xs font-bold text-neutral-950">
-                      {user.username?.[0]?.toUpperCase() || 'U'}
-                    </span>
-                    <span className="font-mono max-w-[96px] truncate">{user.username}</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-content-muted" aria-hidden="true" />
+                    {user.username?.[0]?.toUpperCase() || 'U'}
                   </button>
-
                   {profileMenuOpen && (
-                    <div className="cf-panel-pop absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
-                      <div className="border-b border-border-subtle bg-surface-elevated px-3.5 py-2.5">
-                        <p className="font-mono text-xs font-semibold text-content-primary truncate">
-                          {user.username}
+                    <div className="cf-panel-pop absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl shadow-black/30">
+                      <div className="border-b border-border-subtle px-4 py-3">
+                        <p className="truncate text-sm font-semibold">{user.username}</p>
+                        <p className="text-xs text-content-muted">
+                          {user.totalSolved ?? 0} solved · {user.totalPoints ?? 0} points
                         </p>
-                        <p className="text-[11px] text-content-muted capitalize">{user.role}</p>
                       </div>
-                      <div className="p-1.5 text-xs">
-                        <Link
-                          to={`/u/${user.username}`}
-                          onClick={() => setProfileMenuOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-                        >
-                          <UserIcon className="h-3.5 w-3.5 text-accent" />
-                          <span>Profile & Heatmap</span>
+                      <div className="p-1.5">
+                        <Link to={`/u/${user.username}`} onClick={() => setProfileMenuOpen(false)} className={menuItem}>
+                          <UserIcon className="h-4 w-4" /> Profile
                         </Link>
-                        <Link
-                          to="/dashboard"
-                          onClick={() => setProfileMenuOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-                        >
-                          <BarChart3 className="h-3.5 w-3.5 text-accent" />
-                          <span>Dashboard</span>
+                        <Link to="/dashboard" onClick={() => setProfileMenuOpen(false)} className={menuItem}>
+                          <BarChart3 className="h-4 w-4" /> Progress
                         </Link>
-                        <Link
-                          to="/submissions"
-                          onClick={() => setProfileMenuOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-                        >
-                          <FileCode2 className="h-3.5 w-3.5 text-accent" />
-                          <span>Submissions</span>
+                        <Link to="/submissions" onClick={() => setProfileMenuOpen(false)} className={menuItem}>
+                          <FileCode2 className="h-4 w-4" /> Submissions
                         </Link>
                         {user.role === 'admin' && (
-                          <Link
-                            to="/admin"
-                            onClick={() => setProfileMenuOpen(false)}
-                            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-accent hover:bg-surface-elevated"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            <span>Admin Console</span>
+                          <Link to="/admin" onClick={() => setProfileMenuOpen(false)} className={menuItem}>
+                            <ShieldCheck className="h-4 w-4" /> Admin
                           </Link>
                         )}
-                        <div className="my-1 border-t border-border-subtle" />
+                        <div className="my-1.5 border-t border-border-subtle" />
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-400 hover:bg-red-500/10"
+                          className={`${menuItem} w-full hover:text-red-500`}
                         >
-                          <LogOut className="h-3.5 w-3.5" />
-                          <span>Sign out</span>
+                          <LogOut className="h-4 w-4" /> Sign out
                         </button>
                       </div>
                     </div>
@@ -343,115 +270,70 @@ export default function Navbar() {
                 </div>
               </>
             ) : (
-              <div className="hidden items-center gap-2 sm:flex">
+              <div className="hidden items-center gap-1.5 sm:flex">
                 <Link
                   to="/login"
-                  className="rounded-lg px-3 py-1.5 text-xs font-medium text-content-secondary hover:bg-surface-elevated hover:text-content-primary transition-colors"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-content-secondary hover:text-content-primary"
                 >
                   Sign in
                 </Link>
-                <Link to="/register" className="cf-btn-primary px-3.5 py-1.5 text-xs">
-                  Register
+                <Link to="/register" className="cf-btn-primary">
+                  Get started
                 </Link>
               </div>
             )}
 
-            {/* Mobile Nav Toggle */}
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-content-secondary md:hidden"
+              className={`${iconButton} md:hidden`}
             >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Drawer */}
         {mobileOpen && (
           <nav
-            className="border-t border-border-subtle bg-surface-secondary px-4 py-3 md:hidden"
+            className="border-t border-border-subtle bg-surface px-4 py-3 md:hidden"
             aria-label="Mobile navigation"
           >
-            <div className="flex flex-col gap-1.5 text-sm">
-              <NavLink
-                to="/problems"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-              >
-                Problems
-              </NavLink>
-              <NavLink
-                to="/contests"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-              >
-                Contests
-              </NavLink>
-              <NavLink
-                to="/leaderboard"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-              >
-                Leaderboard
-              </NavLink>
+            <div className="flex flex-col gap-0.5">
+              {PRIMARY_LINKS.map((l) => (
+                <NavLink key={l.to} to={l.to} onClick={() => setMobileOpen(false)} className={menuItem}>
+                  {l.label}
+                </NavLink>
+              ))}
               {isAuthenticated && user ? (
                 <>
-                  <NavLink
-                    to="/dashboard"
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-                  >
-                    Dashboard
+                  <div className="my-1.5 border-t border-border-subtle" />
+                  <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={menuItem}>
+                    Progress
                   </NavLink>
-                  <NavLink
-                    to="/submissions"
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-                  >
+                  <NavLink to="/submissions" onClick={() => setMobileOpen(false)} className={menuItem}>
                     Submissions
                   </NavLink>
-                  <NavLink
-                    to={`/u/${user.username}`}
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2 text-content-secondary hover:bg-surface-elevated hover:text-content-primary"
-                  >
-                    Profile ({user.username})
+                  <NavLink to={`/u/${user.username}`} onClick={() => setMobileOpen(false)} className={menuItem}>
+                    Profile
                   </NavLink>
                   {user.role === 'admin' && (
-                    <NavLink
-                      to="/admin"
-                      onClick={() => setMobileOpen(false)}
-                      className="rounded-lg px-3 py-2 text-accent hover:bg-surface-elevated"
-                    >
-                      Admin Console
+                    <NavLink to="/admin" onClick={() => setMobileOpen(false)} className={menuItem}>
+                      Admin
                     </NavLink>
                   )}
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="mt-1 rounded-lg px-3 py-2 text-left font-medium text-red-400 hover:bg-red-500/10"
-                  >
+                  <button type="button" onClick={handleLogout} className={`${menuItem} text-left hover:text-red-500`}>
                     Sign out
                   </button>
                 </>
               ) : (
-                <div className="flex gap-2 pt-2">
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="cf-btn-secondary flex-1 py-2 text-xs"
-                  >
+                <div className="flex gap-2 pt-3">
+                  <Link to="/login" onClick={() => setMobileOpen(false)} className="cf-btn-secondary flex-1">
                     Sign in
                   </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setMobileOpen(false)}
-                    className="cf-btn-primary flex-1 py-2 text-xs"
-                  >
-                    Register
+                  <Link to="/register" onClick={() => setMobileOpen(false)} className="cf-btn-primary flex-1">
+                    Get started
                   </Link>
                 </div>
               )}
