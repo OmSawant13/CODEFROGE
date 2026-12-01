@@ -20,6 +20,29 @@ export function configureAxiosAuth(callbacks) {
   authCallbacks = { ...authCallbacks, ...callbacks };
 }
 
+/**
+ * Every caller that needs a fresh access token shares ONE in-flight refresh request:
+ * parallel refreshes would race the server's token rotation. A 409 means another tab won the
+ * race a moment ago; the browser now holds the newer cookie, so retry once.
+ */
+let refreshPromise = null;
+export function refreshSession() {
+  if (!refreshPromise) {
+    const attempt = () => axiosClient.post('/auth/refresh').then((r) => r.data);
+    refreshPromise = attempt()
+      .catch((err) => {
+        if (err?.response?.status === 409) {
+          return new Promise((r) => setTimeout(r, 300)).then(attempt);
+        }
+        throw err;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
 let isRefreshing = false;
 let failedQueue = [];
 
@@ -68,8 +91,8 @@ axiosClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const res = await axiosClient.post('/auth/refresh');
-        const { accessToken, user } = res.data.data;
+        const res = await refreshSession();
+        const { accessToken, user } = res.data;
         authCallbacks.onRefreshed({ accessToken, user });
         processQueue(null, accessToken);
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;

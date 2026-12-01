@@ -36,6 +36,7 @@ import FormattedText from '../components/common/FormattedText';
 import ProblemDiscussionsTab from '../components/problem/ProblemDiscussionsTab';
 import SampleVisualizer from '../components/problem/SampleVisualizer';
 import ArgsView from '../components/problem/ArgsView';
+import SubmissionResult from '../components/problem/SubmissionResult';
 import SideRail from '../components/layout/SideRail';
 import QuickSearchModal from '../components/layout/QuickSearchModal';
 import Spinner from '../components/common/Spinner';
@@ -97,6 +98,10 @@ export default function ProblemWorkspacePage() {
   const [submitting, setSubmitting] = useState(false);
   const [runResult, setRunResult] = useState(null);
   const [submitResult, setSubmitResult] = useState(null);
+  // Live judging progress from the socket: one verdict per finished hidden test.
+  const [submitProgress, setSubmitProgress] = useState({ total: 0, verdicts: [] });
+  const [firstSolvePoints, setFirstSolvePoints] = useState(0);
+  const wasSolvedRef = useRef(false);
   const [execError, setExecError] = useState('');
 
   useEffect(() => {
@@ -267,55 +272,69 @@ export default function ProblemWorkspacePage() {
     }
   }, [isAuthenticated, problem, language, currentCode, inputMode, customInput, running, submitting]);
 
+  const POINTS = { Easy: 10, Medium: 25, Hard: 50 };
+
   const pollSubmissionResult = useCallback(
     async (submissionId) => {
       const socket = getSocket(accessToken);
       if (!socket.connected) socket.connect();
 
       let finished = false;
-      const onUpdate = (payload) => {
-        if (payload.submissionId !== submissionId) return;
-        setSubmitResult((prev) => ({ ...prev, ...payload }));
-        if (payload.verdict !== 'Pending' && payload.verdict !== 'Running') {
-          finished = true;
-          setSubmitting(false);
-          loadProblemSubmissions();
-          if (payload.verdict === 'Accepted') {
-            setProblem((prev) => (prev ? { ...prev, solved: true } : prev));
-          }
-          socket.off('submission:update', onUpdate);
-        }
-      };
-      socket.on('submission:update', onUpdate);
-
-      for (let i = 0; i < 25 && !finished; i += 1) {
-        await new Promise((r) => setTimeout(r, 1200));
-        if (finished) break;
+      const finish = async () => {
+        if (finished) return;
+        finished = true;
+        socket.off('submission:update', onUpdate);
+        socket.off('submission:progress', onProgress);
         try {
+          // The full submission carries error output and the "beats X%" stats.
           const res = await submissionApi.getSubmissionById(submissionId);
           const sub = res.data.submission;
           setSubmitResult(sub);
-          if (sub.verdict !== 'Pending' && sub.verdict !== 'Running') {
-            finished = true;
-            setSubmitting(false);
-            loadProblemSubmissions();
-            if (sub.verdict === 'Accepted') {
-              setProblem((prev) => (prev ? { ...prev, solved: true } : prev));
-            }
-            socket.off('submission:update', onUpdate);
-            break;
+          if (sub.verdict === 'Accepted') {
+            if (!wasSolvedRef.current) setFirstSolvePoints(POINTS[problem?.difficulty] || 0);
+            setProblem((prev) => (prev ? { ...prev, solved: true } : prev));
           }
+        } catch {
+          // keep whatever the socket told us
+        }
+        setSubmitting(false);
+        loadProblemSubmissions();
+      };
+      const onProgress = (payload) => {
+        if (payload.submissionId !== submissionId) return;
+        setSubmitProgress((prev) => {
+          const verdicts = prev.verdicts.slice();
+          verdicts[payload.done - 1] = payload.verdict;
+          return { total: payload.total, verdicts };
+        });
+      };
+      const onUpdate = (payload) => {
+        if (payload.submissionId !== submissionId) return;
+        if (payload.totalTestCases) setSubmitProgress((prev) => ({ ...prev, total: payload.totalTestCases }));
+        if (payload.verdict !== 'Pending' && payload.verdict !== 'Running') finish();
+      };
+      socket.on('submission:progress', onProgress);
+      socket.on('submission:update', onUpdate);
+
+      // Polling fallback in case the socket is not connected.
+      for (let i = 0; i < 40 && !finished; i += 1) {
+        await new Promise((r) => setTimeout(r, 1500));
+        if (finished) break;
+        try {
+          const res = await submissionApi.getSubmissionById(submissionId);
+          if (!['Pending', 'Running'].includes(res.data.submission.verdict)) await finish();
         } catch {
           break;
         }
       }
-
       if (!finished) {
         socket.off('submission:update', onUpdate);
+        socket.off('submission:progress', onProgress);
         setSubmitting(false);
       }
     },
-    [accessToken, loadProblemSubmissions]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [accessToken, loadProblemSubmissions, problem?.difficulty]
   );
 
   const handleSubmit = useCallback(async () => {
@@ -323,7 +342,11 @@ export default function ProblemWorkspacePage() {
     setSubmitting(true);
     setExecError('');
     setConsoleTab('result');
+    setConsoleHeightPx((h) => Math.max(h, 340));
     setRunResult(null);
+    setSubmitResult(null);
+    setFirstSolvePoints(0);
+    wasSolvedRef.current = Boolean(problem.solved);
     try {
       const res = await submissionApi.submitCode({
         problemId: problem._id,
@@ -332,7 +355,7 @@ export default function ProblemWorkspacePage() {
         sourceCode: currentCode,
       });
       const sub = res.data.submission;
-      setSubmitResult(sub);
+      setSubmitProgress({ total: sub.totalTestCases || 0, verdicts: [] });
       pollSubmissionResult(sub._id);
     } catch (err) {
       setExecError(err?.response?.data?.message || 'Submission failed.');
@@ -1356,20 +1379,14 @@ export default function ProblemWorkspacePage() {
                         </div>
                       )}
 
-                      {(running ||
-                        (submitting &&
-                          (!submitResult ||
-                            submitResult.verdict === 'Pending' ||
-                            submitResult.verdict === 'Running'))) && (
+                      {running && (
                         <div className="flex items-center gap-2 text-content-secondary">
                           <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border-strong border-t-accent" />
-                          <span>
-                            {running
-                              ? 'Running in sandbox...'
-                              : `Evaluating hidden test cases (${submitResult?.verdict || 'Pending'})...`}
-                          </span>
+                          <span>Running the examples in the sandbox…</span>
                         </div>
                       )}
+
+                      {submitting && <SubmissionResult phase="judging" progress={submitProgress} />}
 
                       {runResult && !running && (
                         <div className="space-y-3">
@@ -1439,30 +1456,14 @@ export default function ProblemWorkspacePage() {
                         </div>
                       )}
 
-                      {submitResult &&
-                        submitResult.verdict !== 'Pending' &&
-                        submitResult.verdict !== 'Running' && (
-                          <div className="rounded-lg border border-border-subtle bg-surface p-4 space-y-2.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-3">
-                                <VerdictBadge verdict={submitResult.verdict} />
-                                <span className="font-mono text-content-primary">
-                                  {submitResult.passedTestCases} / {submitResult.totalTestCases}{' '}
-                                  test cases passed
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-4 font-mono text-content-muted">
-                                <span>Runtime: {submitResult.executionTime} ms</span>
-                                <span>Memory: {submitResult.memoryUsed} KB</span>
-                              </div>
-                            </div>
-                            {(submitResult.compileOutput || submitResult.errorMessage) && (
-                              <pre className="max-h-32 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-red-500 dark:text-red-400">
-                                {submitResult.compileOutput || submitResult.errorMessage}
-                              </pre>
-                            )}
-                          </div>
-                        )}
+                      {!submitting && submitResult && !['Pending', 'Running'].includes(submitResult.verdict) && (
+                        <SubmissionResult
+                          phase="done"
+                          submission={submitResult}
+                          progress={submitProgress}
+                          firstSolvePoints={firstSolvePoints}
+                        />
+                      )}
 
                       {!running && !submitting && !runResult && !submitResult && !execError && (
                         <p className="text-content-muted">

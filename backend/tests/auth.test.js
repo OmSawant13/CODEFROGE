@@ -111,10 +111,17 @@ describe('Phase 1: Authentication & RBAC API', () => {
       const secondCookie = refresh1.headers['set-cookie'][0];
       expect(secondCookie).not.toBe(firstCookie);
 
-      // Replay attack using firstCookie
+      // Replaying it immediately looks like a lost race (two tabs refreshing at once): 409, no revocation
+      const raceRes = await request(app).post('/api/auth/refresh').set('Cookie', firstCookie);
+      expect(raceRes.status).toBe(409);
+
+      // Replaying it after the grace window is treated as a stolen token
+      const realNow = Date.now();
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(realNow + 11000);
       const replayRes = await request(app)
         .post('/api/auth/refresh')
         .set('Cookie', firstCookie);
+      clock.mockRestore();
 
       expect(replayRes.status).toBe(401);
 
@@ -124,6 +131,22 @@ describe('Phase 1: Authentication & RBAC API', () => {
         .set('Cookie', secondCookie);
 
       expect(refreshAfterBreach.status).toBe(401);
+    });
+
+    it('handles parallel refreshes with one winner and no server errors', async () => {
+      const regRes = await request(app).post('/api/auth/register').send(validUser);
+      const cookie = regRes.headers['set-cookie'][0];
+
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => request(app).post('/api/auth/refresh').set('Cookie', cookie))
+      );
+      const codes = results.map((r) => r.status).sort();
+      expect(codes).toEqual([200, 409, 409, 409, 409]);
+
+      // The winner's new token keeps working.
+      const winner = results.find((r) => r.status === 200);
+      const next = await request(app).post('/api/auth/refresh').set('Cookie', winner.headers['set-cookie'][0]);
+      expect(next.status).toBe(200);
     });
 
     it('revokes refresh session on logout', async () => {

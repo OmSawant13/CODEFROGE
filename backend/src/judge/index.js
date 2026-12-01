@@ -78,6 +78,7 @@ async function judge({
   stopOnFirstFailure = false,
   signature = null,
   checker = null,
+  onProgress = null,
 }) {
   const ctx = { signature, language, lineOffset: 0, userLineCount: 0 };
   let program = sourceCode;
@@ -94,6 +95,10 @@ async function judge({
     inputs: testCases.map((tc) => tc.input),
     timeLimitSec,
     memoryLimitKb,
+    // Live progress: report each test's verdict as soon as it finishes.
+    onRun: onProgress
+      ? (run, i) => onProgress({ index: i, total: testCases.length, verdict: verdictFor(decorateRun(run, ctx), testCases[i], signature, checker) })
+      : undefined,
     shouldStop: stopOnFirstFailure
       ? (run, i) => verdictFor(decorateRun(run, ctx), testCases[i], signature, checker) !== 'Accepted'
       : undefined,

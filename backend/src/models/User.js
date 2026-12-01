@@ -7,6 +7,9 @@ const refreshTokenSubSchema = new mongoose.Schema(
     family: { type: String, required: true },
     expiresAt: { type: Date, required: true },
     createdAt: { type: Date, default: Date.now },
+    // Hash of the token this one replaced, so a request that lost a refresh race can be
+    // told apart from a stolen, replayed token.
+    rotatedFrom: { type: String, default: null },
   },
   { _id: false }
 );

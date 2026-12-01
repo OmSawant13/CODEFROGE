@@ -97,6 +97,19 @@ async function loginUser({ identifier, password }) {
   };
 }
 
+// A request that presents a token rotated less than this long ago lost a race with a parallel
+// refresh (two tabs, React StrictMode, several 401s at once) rather than replaying a stolen token.
+const ROTATION_GRACE_MS = 10 * 1000;
+
+/**
+ * Refresh-token rotation with reuse detection, done atomically so parallel requests cannot both
+ * rotate the same token (or crash on a document version conflict).
+ *   1. ONE update finds the presented token and replaces it in place with its successor
+ *      (positional $set): consuming the old token and storing the new one is a single step,
+ *      so exactly one concurrent request can win
+ *   2. if the token was already gone: replaced moments ago -> 409 (client retries with the new
+ *      cookie); otherwise a replay of an old token -> revoke the whole token family (401)
+ */
 async function rotateRefreshToken(incomingRefreshToken) {
   if (!incomingRefreshToken) {
     throw new AppError('Refresh token missing.', 401);
@@ -104,55 +117,39 @@ async function rotateRefreshToken(incomingRefreshToken) {
 
   let decoded;
   try {
-    decoded = verifyRefreshToken(incomingRefreshToken);
+    decoded = verifyRefreshToken(incomingRefreshToken); // also rejects expired tokens
   } catch (_err) {
     throw new AppError('Invalid or expired refresh token.', 401);
   }
 
-  const user = await User.findById(decoded.sub).select('+refreshTokens');
+  const user = await User.findById(decoded.sub);
   if (!user) {
     throw new AppError('User no longer exists.', 401);
   }
 
   const incomingHash = hashToken(incomingRefreshToken);
-  const matchedIndex = (user.refreshTokens || []).findIndex(
-    (entry) => entry.tokenHash === incomingHash
+  const accessToken = signAccessToken(user);
+  const { token: newRefreshToken, family, expiresAt } = signRefreshToken(user, decoded.family);
+  const successor = { tokenHash: hashToken(newRefreshToken), family, expiresAt, rotatedFrom: incomingHash, createdAt: new Date() };
+
+  const rotated = await User.updateOne(
+    { _id: user._id, 'refreshTokens.tokenHash': incomingHash },
+    { $set: { 'refreshTokens.$': successor } }
   );
 
-  // Reuse detection: valid JWT but token hash was already rotated or revoked
-  if (matchedIndex === -1) {
-    user.refreshTokens = (user.refreshTokens || []).filter(
-      (entry) => entry.family !== decoded.family
-    );
-    await user.save();
+  if (rotated.modifiedCount === 0) {
+    const fresh = await User.findById(user._id).select('+refreshTokens').lean();
+    const next = (fresh?.refreshTokens || []).find((t) => t.rotatedFrom === incomingHash);
+    if (next && Date.now() - new Date(next.createdAt).getTime() < ROTATION_GRACE_MS) {
+      throw new AppError('Session refresh already in progress. Retry.', 409);
+    }
+    // Reuse detection: valid JWT whose token was rotated long ago or revoked -> kill the family.
+    await User.updateOne({ _id: user._id }, { $pull: { refreshTokens: { family: decoded.family } } });
     throw new AppError('Refresh token reuse detected. Please log in again.', 401);
   }
 
-  const matchedEntry = user.refreshTokens[matchedIndex];
-  if (matchedEntry.expiresAt <= new Date()) {
-    user.refreshTokens.splice(matchedIndex, 1);
-    await user.save();
-    throw new AppError('Refresh token expired. Please log in again.', 401);
-  }
-
-  // Remove used token and rotate within the same token family
-  user.refreshTokens.splice(matchedIndex, 1);
-  const activeTokens = pruneAndCapRefreshTokens(user.refreshTokens);
-
-  const accessToken = signAccessToken(user);
-  const { token: newRefreshToken, family, expiresAt } = signRefreshToken(
-    user,
-    matchedEntry.family
-  );
-
-  activeTokens.push({
-    tokenHash: hashToken(newRefreshToken),
-    family,
-    expiresAt,
-  });
-
-  user.refreshTokens = activeTokens;
-  await user.save();
+  // Housekeeping, safe to race: drop expired sessions.
+  await User.updateOne({ _id: user._id }, { $pull: { refreshTokens: { expiresAt: { $lte: new Date() } } } });
 
   return {
     user: user.toPublicProfile(),

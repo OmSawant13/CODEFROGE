@@ -87,10 +87,11 @@ function classifyRun(raw, { timeLimitSec, memoryLimitKb }) {
  * @param {number}   p.timeLimitSec    problem's base limit (scaled per language)
  * @param {number}   p.memoryLimitKb
  * @param {(run, index) => boolean} [p.shouldStop]  return true to skip remaining inputs
+ * @param {(run, index) => void} [p.onRun]  called after every test (live progress)
  * @returns {Promise<{compileError: string|null, runs: object[], timeLimitSec: number}>}
  * @throws  {SandboxError} when the infrastructure itself fails (caller may retry)
  */
-async function execute({ language, sourceCode, inputs, timeLimitSec, memoryLimitKb, shouldStop }) {
+async function execute({ language, sourceCode, inputs, timeLimitSec, memoryLimitKb, shouldStop, onRun }) {
   const lang = getLanguage(language);
   const memoryMb = Math.ceil(memoryLimitKb / 1024);
   const limitSec = effectiveTimeLimitSec(lang, timeLimitSec);
@@ -135,6 +136,7 @@ async function execute({ language, sourceCode, inputs, timeLimitSec, memoryLimit
         await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
       }
       runs.push(run);
+      if (onRun) onRun(run, i);
       if (shouldStop && shouldStop(run, i)) break;
     }
 

@@ -243,6 +243,7 @@ async function processSubmissionJob(submissionId) {
   emitToUser(submission.userId, 'submission:update', {
     submissionId: submission._id.toString(),
     verdict: 'Running',
+    totalTestCases: submission.totalTestCases,
   });
 
   // Load isolated hidden test cases (never exposed in API responses)
@@ -265,6 +266,14 @@ async function processSubmissionJob(submissionId) {
       signature: problem.signature || null,
       checker: problem.checker || null,
       stopOnFirstFailure: true, // like LeetCode/Codeforces: stop at the first failing test
+      // Stream per-test progress so the editor can fill its progress bar test by test.
+      onProgress: ({ index, total, verdict }) =>
+        emitToUser(submission.userId, 'submission:progress', {
+          submissionId: submission._id.toString(),
+          done: index + 1,
+          total,
+          verdict,
+        }),
     });
   } catch (err) {
     // Infrastructure failure (Docker down, image missing...), not the user's fault.
@@ -440,7 +449,30 @@ async function getSubmissionById(submissionId, requestingUser) {
     throw new AppError('You do not have permission to view this submission.', 403);
   }
 
+  if (submission.verdict === 'Accepted') {
+    submission.stats = await acceptedStats(submission);
+  }
   return submission;
+}
+
+/**
+ * LeetCode-style "beats X%": share of other accepted submissions to the same problem in the
+ * same language that were slower (or used more memory) than this one.
+ */
+async function acceptedStats(submission) {
+  const peers = {
+    problemId: submission.problemId._id || submission.problemId,
+    language: submission.language,
+    verdict: 'Accepted',
+    _id: { $ne: submission._id },
+  };
+  const [others, slower, heavier] = await Promise.all([
+    Submission.countDocuments(peers),
+    Submission.countDocuments({ ...peers, executionTime: { $gt: submission.executionTime } }),
+    Submission.countDocuments({ ...peers, memoryUsed: { $gt: submission.memoryUsed } }),
+  ]);
+  const pct = (n) => (others === 0 ? 100 : Math.round((n / others) * 1000) / 10);
+  return { acceptedSubmissions: others + 1, runtimeBeats: pct(slower), memoryBeats: pct(heavier) };
 }
 
 module.exports = {
