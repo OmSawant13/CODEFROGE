@@ -5,7 +5,7 @@ function renderInlineTokens(text) {
       return (
         <code
           key={idx}
-          className="mx-0.5 rounded border border-border-subtle bg-surface-elevated px-1.5 py-0.5 font-mono text-[0.85em] text-amber-700 dark:text-amber-300"
+          className="mx-0.5 rounded-md border border-border-subtle bg-surface-elevated px-1.5 py-px font-mono text-[0.86em] text-content-primary"
         >
           {part.slice(1, -1)}
         </code>

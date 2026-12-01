@@ -17,11 +17,9 @@ export default function SampleVisualizer({ sampleInput = '', expectedOutput = ''
 
   return (
     <div className="rounded-lg border border-border-subtle bg-surface p-3.5">
-      <div className="flex items-center justify-between text-[11px] font-mono">
-        <span className="uppercase tracking-wider text-content-muted">
-          Input State Preview (Sample 1)
-        </span>
-        <span className="text-accent">Output: {String(expectedOutput).trim()}</span>
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-content-muted">Example 1, visualised</span>
+        <span className="font-mono text-content-secondary">output {String(expectedOutput).trim()}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {tokens.map((val, idx) => {
@@ -30,10 +28,10 @@ export default function SampleVisualizer({ sampleInput = '', expectedOutput = ''
             <div key={idx} className="flex flex-col items-center gap-1">
               <span
                 className={`font-mono text-[10px] ${
-                  isHighlighted ? 'font-semibold text-accent' : 'text-content-muted'
+                  isHighlighted ? 'font-semibold text-content-primary' : 'text-content-muted'
                 }`}
               >
-                idx {idx}
+                {idx}
               </span>
               <div
                 className={`flex h-9 min-w-[2.5rem] items-center justify-center rounded-md border px-2 font-mono text-xs font-semibold transition-colors ${

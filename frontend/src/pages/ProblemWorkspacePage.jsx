@@ -11,7 +11,6 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
-  Code2,
   Copy,
   FileText,
   History,
@@ -40,6 +39,7 @@ import SampleVisualizer from '../components/problem/SampleVisualizer';
 import SideRail from '../components/layout/SideRail';
 import QuickSearchModal from '../components/layout/QuickSearchModal';
 import Spinner from '../components/common/Spinner';
+import { LogoMark } from '../components/brand/Logo';
 
 function formatStopwatch(totalSeconds) {
   const hrs = Math.floor(totalSeconds / 3600);
@@ -355,47 +355,70 @@ export default function ProblemWorkspacePage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleRun, handleSubmit]);
 
+  // Runlane editor themes: calm, low-saturation syntax colours that match the panels.
   const handleBeforeMount = (monaco) => {
-    monaco.editor.defineTheme('codeforge-dark', {
+    monaco.editor.defineTheme('runlane-dark', {
       base: 'vs-dark',
       inherit: true,
       rules: [
-        { token: 'comment', foreground: '71717a', fontStyle: 'italic' },
-        { token: 'keyword', foreground: 'ffa116', fontStyle: 'bold' },
-        { token: 'number', foreground: 'fbbf24' },
-        { token: 'string', foreground: 'fcd34d' },
-        { token: 'type', foreground: 'e4e4e7' },
+        { token: '', foreground: 'd7dae5' },
+        { token: 'comment', foreground: '6b7186', fontStyle: 'italic' },
+        { token: 'keyword', foreground: '9aaeff' },
+        { token: 'string', foreground: '8fd6a8' },
+        { token: 'number', foreground: 'c9b6ff' },
+        { token: 'type', foreground: '7dd3fc' },
+        { token: 'type.identifier', foreground: '7dd3fc' },
+        { token: 'delimiter', foreground: '8a90a6' },
+        { token: 'operator', foreground: '8a90a6' },
       ],
       colors: {
-        'editor.background': '#141417',
-        'editor.foreground': '#eff1f6',
-        'editor.lineHighlightBackground': '#1f1f24',
-        'editorCursor.foreground': '#5b85ff',
-        'editorLineNumber.foreground': '#52525b',
-        'editorLineNumber.activeForeground': '#5b85ff',
-        'editor.selectionBackground': '#5b85ff33',
-        'editorGutter.background': '#141417',
+        'editor.background': '#0f1118',
+        'editor.foreground': '#d7dae5',
+        'editor.lineHighlightBackground': '#151824',
+        'editor.lineHighlightBorder': '#00000000',
+        'editorCursor.foreground': '#7a9cff',
+        'editorLineNumber.foreground': '#3c4256',
+        'editorLineNumber.activeForeground': '#a3a8ba',
+        'editor.selectionBackground': '#5b85ff38',
+        'editor.inactiveSelectionBackground': '#5b85ff1f',
+        'editorIndentGuide.background1': '#1b1f2c',
+        'editorIndentGuide.activeBackground1': '#2c3245',
+        'editorBracketMatch.background': '#5b85ff1a',
+        'editorBracketMatch.border': '#5b85ff55',
+        'editorGutter.background': '#0f1118',
+        'editorWidget.background': '#161925',
+        'editorWidget.border': '#232736',
+        'scrollbarSlider.background': '#ffffff12',
+        'scrollbarSlider.hoverBackground': '#ffffff1f',
       },
     });
 
-    monaco.editor.defineTheme('codeforge-cream', {
+    monaco.editor.defineTheme('runlane-light', {
       base: 'vs',
       inherit: true,
       rules: [
-        { token: 'comment', foreground: '7c7265', fontStyle: 'italic' },
-        { token: 'keyword', foreground: 'b45309', fontStyle: 'bold' },
-        { token: 'number', foreground: 'd97706' },
-        { token: 'string', foreground: '92400e' },
+        { token: '', foreground: '1f2330' },
+        { token: 'comment', foreground: '8b91a5', fontStyle: 'italic' },
+        { token: 'keyword', foreground: '3451d1' },
+        { token: 'string', foreground: '17724a' },
+        { token: 'number', foreground: '7c3aed' },
+        { token: 'type', foreground: '0e7490' },
+        { token: 'type.identifier', foreground: '0e7490' },
+        { token: 'delimiter', foreground: '5b6178' },
+        { token: 'operator', foreground: '5b6178' },
       ],
       colors: {
-        'editor.background': '#faf6ee',
-        'editor.foreground': '#1f1a14',
-        'editor.lineHighlightBackground': '#efe9dc',
-        'editorCursor.foreground': '#d97706',
-        'editorLineNumber.foreground': '#9c9284',
-        'editorLineNumber.activeForeground': '#b45309',
-        'editor.selectionBackground': '#d9770628',
-        'editorGutter.background': '#faf6ee',
+        'editor.background': '#f7f8fa',
+        'editor.foreground': '#1f2330',
+        'editor.lineHighlightBackground': '#eef0f5',
+        'editor.lineHighlightBorder': '#00000000',
+        'editorCursor.foreground': '#3461f5',
+        'editorLineNumber.foreground': '#b6bbca',
+        'editorLineNumber.activeForeground': '#4a5068',
+        'editor.selectionBackground': '#3461f52e',
+        'editorIndentGuide.background1': '#e6e8ef',
+        'editorIndentGuide.activeBackground1': '#cfd3de',
+        'editorGutter.background': '#f7f8fa',
       },
     });
   };
@@ -439,7 +462,7 @@ export default function ProblemWorkspacePage() {
   if (error || !problem) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <p className="text-red-400">{error || 'Problem not found.'}</p>
+        <p className="text-red-500 dark:text-red-400">{error || 'Problem not found.'}</p>
         <Link to="/problems" className="mt-4 inline-block text-sm text-accent hover:underline">
           Back to Problems
         </Link>
@@ -468,12 +491,8 @@ export default function ProblemWorkspacePage() {
         {/* Left: Brand + Problem Switcher Breadcrumb */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-ink">
-              <Code2 className="h-4 w-4 stroke-[2.5]" />
-            </span>
-            <span className="hidden font-mono text-sm font-bold tracking-tight sm:inline">
-              Runlane
-            </span>
+            <LogoMark className="h-7 w-7" />
+            <span className="hidden text-[15px] font-bold tracking-tight sm:inline">Runlane</span>
           </Link>
 
           <span className="h-4 w-px bg-border-subtle" />
@@ -557,7 +576,7 @@ export default function ProblemWorkspacePage() {
               type="button"
               onClick={() => setTimerRunning((r) => !r)}
               title={timerRunning ? 'Pause focus timer' : 'Resume focus timer'}
-              className="text-accent hover:opacity-80"
+              className="text-content-secondary hover:text-content-primary"
             >
               {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
             </button>
@@ -574,8 +593,8 @@ export default function ProblemWorkspacePage() {
 
           {/* Ready Status Pill */}
           <span className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs xl:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-accent" />
-            <span className="text-accent">Ready</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+            <span className="text-content-secondary">Ready</span>
             <span className="text-content-muted">· {langObj.label}</span>
           </span>
 
@@ -627,14 +646,14 @@ export default function ProblemWorkspacePage() {
               }}
               className="flex h-1/2 w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary lg:h-full lg:w-[var(--left-w)]"
             >
-              <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3">
+              <div className="flex items-center justify-between border-b border-border-subtle px-3">
                 <div
                   role="tablist"
                   aria-label="Problem details sections"
                   className="flex items-center gap-1 overflow-x-auto flex-nowrap"
                 >
                   {[
-                    { id: 'description', label: 'Specification', icon: FileText },
+                    { id: 'description', label: 'Description', icon: FileText },
                     { id: 'editorial', label: 'Editorial', icon: Lightbulb },
                     { id: 'discussions', label: 'Discussions', icon: MessageSquare },
                     { id: 'submissions', label: 'Submissions', icon: History },
@@ -649,11 +668,11 @@ export default function ProblemWorkspacePage() {
                         onClick={() => setLeftTab(id)}
                         className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
                           selected
-                            ? 'border-b-2 border-accent text-content-primary'
+                            ? 'border-b-2 border-content-primary text-content-primary'
                             : 'text-content-secondary hover:text-content-primary'
                         }`}
                       >
-                        <Icon className={`h-3.5 w-3.5 ${selected ? 'text-accent' : ''}`} />
+                        <Icon className="h-3.5 w-3.5" />
                         <span>{label}</span>
                       </button>
                     );
@@ -685,7 +704,7 @@ export default function ProblemWorkspacePage() {
                     className="rounded p-1.5 text-content-muted hover:text-content-primary"
                   >
                     {linkCopied ? (
-                      <Check className="h-3.5 w-3.5 text-accent" />
+                      <Check className="h-3.5 w-3.5 text-success" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -702,7 +721,7 @@ export default function ProblemWorkspacePage() {
                       </h1>
                       <div className="flex items-center gap-2">
                         {problem.solved && (
-                          <span className="rounded bg-accent-muted px-2 py-0.5 text-xs font-semibold text-accent">
+                          <span className="rounded bg-success-muted px-2 py-0.5 text-xs font-semibold text-success">
                             Solved
                           </span>
                         )}
@@ -711,28 +730,28 @@ export default function ProblemWorkspacePage() {
                     </div>
 
                     {/* 3-Column Metric Grid */}
-                    <div className="grid grid-cols-3 divide-x divide-border-subtle rounded-lg border border-border-subtle bg-surface font-mono">
+                    <div className="grid grid-cols-3 divide-x divide-border-subtle rounded-lg border border-border-subtle bg-surface">
                       <div className="p-3">
-                        <span className="block text-[10px] uppercase tracking-wider text-content-muted">
+                        <span className="block text-xs text-content-muted">
                           Acceptance
                         </span>
-                        <span className="mt-1 block text-sm font-semibold text-content-primary">
+                        <span className="mt-1 block font-mono text-sm font-semibold text-content-primary">
                           {problem.acceptanceRate || 0}%
                         </span>
                       </div>
                       <div className="p-3">
-                        <span className="block text-[10px] uppercase tracking-wider text-content-muted">
-                          Time Limit
+                        <span className="block text-xs text-content-muted">
+                          Time limit
                         </span>
-                        <span className="mt-1 block text-sm font-semibold text-content-primary">
+                        <span className="mt-1 block font-mono text-sm font-semibold text-content-primary">
                           {problem.timeLimit.toFixed(2)}s
                         </span>
                       </div>
                       <div className="p-3">
-                        <span className="block text-[10px] uppercase tracking-wider text-content-muted">
-                          Memory Limit
+                        <span className="block text-xs text-content-muted">
+                          Memory limit
                         </span>
-                        <span className="mt-1 block text-sm font-semibold text-content-primary">
+                        <span className="mt-1 block font-mono text-sm font-semibold text-content-primary">
                           {Math.round(problem.memoryLimit / 1000)} MB
                         </span>
                       </div>
@@ -746,16 +765,16 @@ export default function ProblemWorkspacePage() {
 
                     <FormattedText
                       text={problem.description}
-                      className="text-sm text-content-primary"
+                      className="text-[15px] leading-7 text-content-primary"
                     />
 
                     {/* Complexity Callout Banner */}
                     {problem.expectedTimeComplexity && (
-                      <div className="flex items-center gap-2.5 rounded-lg border border-accent/30 border-l-4 border-l-accent bg-accent-muted/70 px-3.5 py-2.5 text-xs text-content-primary">
-                        <Check className="h-4 w-4 shrink-0 text-accent" />
+                      <div className="flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-xs text-content-secondary">
+                        <Check className="h-4 w-4 shrink-0 text-content-muted" />
                         <span>
                           Target complexity:{' '}
-                          <code className="font-mono font-semibold text-accent">
+                          <code className="font-mono font-semibold text-content-primary">
                             {problem.expectedTimeComplexity}
                           </code>{' '}
                           time
@@ -763,7 +782,7 @@ export default function ProblemWorkspacePage() {
                             <>
                               {' '}
                               ·{' '}
-                              <code className="font-mono font-semibold text-accent">
+                              <code className="font-mono font-semibold text-content-primary">
                                 {problem.expectedSpaceComplexity}
                               </code>{' '}
                               space
@@ -785,8 +804,8 @@ export default function ProblemWorkspacePage() {
                       <div className="grid gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-xs">
                         {problem.inputFormat && (
                           <div>
-                            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                              Input Format
+                            <h2 className="text-[13px] font-semibold text-content-primary">
+                              Input format
                             </h2>
                             <FormattedText
                               text={problem.inputFormat}
@@ -796,8 +815,8 @@ export default function ProblemWorkspacePage() {
                         )}
                         {problem.outputFormat && (
                           <div className="border-t border-border-subtle pt-3">
-                            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                              Output Format
+                            <h2 className="text-[13px] font-semibold text-content-primary">
+                              Output format
                             </h2>
                             <FormattedText
                               text={problem.outputFormat}
@@ -815,9 +834,9 @@ export default function ProblemWorkspacePage() {
                           key={idx}
                           className="overflow-hidden rounded-lg border border-border-subtle bg-surface text-xs"
                         >
-                          <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3.5 py-2">
+                          <div className="flex items-center justify-between border-b border-border-subtle px-3.5 py-2">
                             <span className="font-mono font-semibold text-content-primary">
-                              Sample Case {idx + 1}
+                              Example {idx + 1}
                             </span>
                             <button
                               type="button"
@@ -826,7 +845,7 @@ export default function ProblemWorkspacePage() {
                             >
                               {copiedSampleIdx === idx ? (
                                 <>
-                                  <Check className="h-3 w-3 text-accent" />
+                                  <Check className="h-3 w-3 text-success" />
                                   <span>Copied</span>
                                 </>
                               ) : (
@@ -846,7 +865,7 @@ export default function ProblemWorkspacePage() {
                             </div>
                             <div>
                               <span className="text-content-muted">Output: </span>
-                              <pre className="mt-0.5 whitespace-pre-wrap text-accent">
+                              <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
                                 {ex.output}
                               </pre>
                             </div>
@@ -865,8 +884,8 @@ export default function ProblemWorkspacePage() {
 
                     {problem.constraints?.length > 0 && (
                       <div>
-                        <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                          Constraints &amp; Invariants
+                        <h2 className="text-[13px] font-semibold text-content-primary">
+                          Constraints
                         </h2>
                         <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-content-secondary">
                           {problem.constraints.map((c, i) => (
@@ -886,8 +905,8 @@ export default function ProblemWorkspacePage() {
                           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-medium text-content-primary hover:bg-surface-elevated"
                         >
                           <span className="inline-flex items-center gap-2">
-                            <Lightbulb className="h-3.5 w-3.5 text-accent" />
-                            <span>Hint 1: Approach &amp; Intuition</span>
+                            <Lightbulb className="h-3.5 w-3.5 text-content-muted" />
+                            <span>Show a hint</span>
                           </span>
                           {hintExpanded ? (
                             <ChevronUp className="h-4 w-4 text-content-muted" />
@@ -922,29 +941,29 @@ export default function ProblemWorkspacePage() {
                   <div role="tabpanel" className="cf-fade-up space-y-5">
                     <div className="flex items-center justify-between border-b border-border-subtle pb-3">
                       <div>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-accent">
-                          Back-of-the-Book Solution Guide
+                        <span className="text-xs text-content-muted">
+                          Editorial
                         </span>
                         <h2 className="mt-0.5 text-base font-bold text-content-primary">
-                          {problem.title} — Walkthrough &amp; Proof
+                          {problem.title}
                         </h2>
                       </div>
                       <DifficultyBadge difficulty={problem.difficulty} />
                     </div>
 
                     {(problem.expectedTimeComplexity || problem.expectedSpaceComplexity) && (
-                      <div className="grid grid-cols-2 gap-3 rounded-lg border border-border-subtle bg-surface p-3 font-mono text-xs">
+                      <div className="grid grid-cols-2 gap-3 rounded-lg border border-border-subtle bg-surface p-3 text-xs">
                         <div>
-                          <span className="block text-[10px] uppercase text-content-muted">
-                            Optimal Time
+                          <span className="block text-xs text-content-muted">
+                            Time
                           </span>
-                          <span className="mt-0.5 block font-semibold text-accent">
+                          <span className="mt-0.5 block font-semibold text-content-primary">
                             {problem.expectedTimeComplexity || '—'}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-content-muted">
-                            Optimal Space
+                          <span className="block text-xs text-content-muted">
+                            Space
                           </span>
                           <span className="mt-0.5 block font-semibold text-content-primary">
                             {problem.expectedSpaceComplexity || '—'}
@@ -997,7 +1016,7 @@ export default function ProblemWorkspacePage() {
                               const res = await submissionApi.getSubmissionById(sub._id);
                               setSelectedSubmission(res.data.submission);
                             }}
-                            className="flex w-full items-center justify-between rounded-lg border border-border-subtle bg-surface p-3 text-left text-xs hover:border-accent/50"
+                            className="flex w-full items-center justify-between rounded-lg border border-border-subtle bg-surface p-3 text-left text-xs hover:border-border-strong"
                           >
                             <div className="flex items-center gap-3">
                               <VerdictBadge verdict={sub.verdict} />
@@ -1052,7 +1071,7 @@ export default function ProblemWorkspacePage() {
           {showRightPane && (
             <section className="flex flex-1 flex-col gap-1.5 overflow-hidden">
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated px-3 py-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 py-1.5">
                   <div className="flex items-center gap-2.5">
                     <select
                       aria-label="Select programming language"
@@ -1088,7 +1107,7 @@ export default function ProblemWorkspacePage() {
                       className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content-primary"
                     >
                       {copied ? (
-                        <Check className="h-3.5 w-3.5 text-accent" />
+                        <Check className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
@@ -1122,7 +1141,7 @@ export default function ProblemWorkspacePage() {
                   <Editor
                     height="100%"
                     language={langObj.monacoLang}
-                    theme={appTheme === 'dark' ? 'codeforge-dark' : 'codeforge-cream'}
+                    theme={appTheme === 'dark' ? 'runlane-dark' : 'runlane-light'}
                     beforeMount={handleBeforeMount}
                     value={currentCode}
                     onChange={handleCodeChange}
@@ -1137,13 +1156,23 @@ export default function ProblemWorkspacePage() {
                     }}
                     options={{
                       minimap: { enabled: false },
-                      fontSize: 13,
+                      fontFamily: "'JetBrains Mono', ui-monospace, monospace",
+                      fontSize: 14,
+                      lineHeight: 22,
                       lineNumbers: 'on',
                       scrollBeyondLastLine: false,
                       automaticLayout: true,
                       tabSize: 2,
                       wordWrap: 'on',
-                      padding: { top: 10 },
+                      padding: { top: 14, bottom: 14 },
+                      bracketPairColorization: { enabled: false },
+                      guides: { bracketPairs: false, indentation: true },
+                      renderLineHighlight: 'line',
+                      cursorBlinking: 'smooth',
+                      smoothScrolling: true,
+                      overviewRulerBorder: false,
+                      hideCursorInOverviewRuler: true,
+                      scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
                     }}
                   />
                 </div>
@@ -1151,7 +1180,7 @@ export default function ProblemWorkspacePage() {
                 {/* Live Telemetry Strip */}
                 <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-3 py-1 font-mono text-[11px] text-content-muted">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" />
                     <span className="text-content-secondary">Sandbox</span>
                     <span className="hidden sm:inline">· UTF-8 · Tab Size: 2</span>
                   </span>
@@ -1174,7 +1203,7 @@ export default function ProblemWorkspacePage() {
                 style={{ height: `${consoleHeightPx}px` }}
                 className="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-secondary"
               >
-                <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-3 py-1.5">
+                <div className="flex items-center justify-between border-b border-border-subtle px-3 py-1.5">
                   <div role="tablist" className="flex items-center gap-4">
                     <button
                       type="button"
@@ -1183,12 +1212,12 @@ export default function ProblemWorkspacePage() {
                       onClick={() => setConsoleTab('testcase')}
                       className={`inline-flex items-center gap-1.5 py-1 text-xs font-medium ${
                         consoleTab === 'testcase'
-                          ? 'border-b-2 border-accent text-content-primary'
+                          ? 'border-b-2 border-content-primary text-content-primary'
                           : 'text-content-secondary'
                       }`}
                     >
-                      <Terminal className="h-3.5 w-3.5 text-accent" />
-                      Testcases &amp; Stdin
+                      <Terminal className="h-3.5 w-3.5" />
+                      Test cases
                     </button>
                     <button
                       type="button"
@@ -1197,11 +1226,11 @@ export default function ProblemWorkspacePage() {
                       onClick={() => setConsoleTab('result')}
                       className={`inline-flex items-center gap-1.5 py-1 text-xs font-medium ${
                         consoleTab === 'result'
-                          ? 'border-b-2 border-accent text-content-primary'
+                          ? 'border-b-2 border-content-primary text-content-primary'
                           : 'text-content-secondary'
                       }`}
                     >
-                      Assertion Output
+                      Result
                     </button>
                     <button
                       type="button"
@@ -1210,18 +1239,18 @@ export default function ProblemWorkspacePage() {
                       onClick={() => setConsoleTab('trace')}
                       className={`hidden items-center gap-1.5 py-1 text-xs font-medium sm:inline-flex ${
                         consoleTab === 'trace'
-                          ? 'border-b-2 border-accent text-content-primary'
+                          ? 'border-b-2 border-content-primary text-content-primary'
                           : 'text-content-secondary'
                       }`}
                     >
                       <Activity className="h-3.5 w-3.5" />
-                      Complexity Trace
+                      Complexity
                     </button>
                   </div>
 
                   {lastRuntime !== null && (
-                    <span className="font-mono text-[11px] text-accent">
-                      ● RTT: {lastRuntime}ms
+                    <span className="font-mono text-xs text-content-muted">
+                      {lastRuntime} ms
                     </span>
                   )}
                 </div>
@@ -1240,7 +1269,7 @@ export default function ProblemWorkspacePage() {
                             }}
                             className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
                               inputMode === 'samples' && activeSampleIdx === idx
-                                ? 'border-accent bg-accent text-accent-ink font-semibold'
+                                ? 'border-border-strong bg-surface-elevated text-content-primary'
                                 : 'border-border-subtle bg-surface text-content-secondary'
                             }`}
                           >
@@ -1252,11 +1281,11 @@ export default function ProblemWorkspacePage() {
                           onClick={() => setInputMode('custom')}
                           className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
                             inputMode === 'custom'
-                              ? 'border-accent bg-accent text-accent-ink font-semibold'
+                              ? 'border-border-strong bg-surface-elevated text-content-primary'
                               : 'border-border-subtle bg-surface text-content-secondary'
                           }`}
                         >
-                          + Custom Stdin
+                          + Custom input
                         </button>
                       </div>
 
@@ -1266,7 +1295,7 @@ export default function ProblemWorkspacePage() {
                             htmlFor="custom-stdin"
                             className="mb-1 block font-mono text-[11px] text-content-muted"
                           >
-                            Custom Standard Input (stdin)
+                            Custom input
                           </label>
                           <textarea
                             id="custom-stdin"
@@ -1279,20 +1308,20 @@ export default function ProblemWorkspacePage() {
                         </div>
                       ) : (
                         problem.sampleTestCases?.[activeSampleIdx] && (
-                          <div className="grid gap-2 font-mono sm:grid-cols-2">
+                          <div className="grid gap-2 sm:grid-cols-2">
                             <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
-                              <span className="text-[11px] uppercase text-content-muted">
-                                Stdin Input
+                              <span className="text-xs text-content-muted">
+                                Input
                               </span>
                               <pre className="mt-1 whitespace-pre-wrap text-content-primary">
                                 {problem.sampleTestCases[activeSampleIdx].input}
                               </pre>
                             </div>
                             <div className="rounded-lg border border-border-subtle bg-surface p-2.5">
-                              <span className="text-[11px] uppercase text-content-muted">
-                                Expected Output
+                              <span className="text-xs text-content-muted">
+                                Expected output
                               </span>
-                              <pre className="mt-1 whitespace-pre-wrap text-accent">
+                              <pre className="mt-1 whitespace-pre-wrap text-content-primary">
                                 {problem.sampleTestCases[activeSampleIdx].expectedOutput}
                               </pre>
                             </div>
@@ -1305,7 +1334,7 @@ export default function ProblemWorkspacePage() {
                   {consoleTab === 'result' && (
                     <div className="space-y-3">
                       {execError && (
-                        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-red-400">
+                        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-red-500 dark:text-red-400">
                           {execError}
                         </div>
                       )}
@@ -1315,8 +1344,8 @@ export default function ProblemWorkspacePage() {
                           (!submitResult ||
                             submitResult.verdict === 'Pending' ||
                             submitResult.verdict === 'Running'))) && (
-                        <div className="flex items-center gap-2 text-accent">
-                          <Clock className="h-4 w-4 animate-spin" />
+                        <div className="flex items-center gap-2 text-content-secondary">
+                          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border-strong border-t-accent" />
                           <span>
                             {running
                               ? 'Running in sandbox...'
@@ -1365,7 +1394,7 @@ export default function ProblemWorkspacePage() {
                                 {r.expectedOutput !== null && (
                                   <div>
                                     <span className="text-content-muted">Expected</span>
-                                    <pre className="mt-0.5 whitespace-pre-wrap text-accent">
+                                    <pre className="mt-0.5 whitespace-pre-wrap text-content-primary">
                                       {r.expectedOutput}
                                     </pre>
                                   </div>
@@ -1394,7 +1423,7 @@ export default function ProblemWorkspacePage() {
                               </div>
                             </div>
                             {(submitResult.compileOutput || submitResult.errorMessage) && (
-                              <pre className="max-h-32 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-red-400">
+                              <pre className="max-h-32 overflow-auto rounded bg-surface-secondary p-2.5 font-mono text-xs text-red-500 dark:text-red-400">
                                 {submitResult.compileOutput || submitResult.errorMessage}
                               </pre>
                             )}
@@ -1403,34 +1432,33 @@ export default function ProblemWorkspacePage() {
 
                       {!running && !submitting && !runResult && !submitResult && !execError && (
                         <p className="text-content-muted">
-                          Click <strong>Run Code</strong> to execute sample cases or{' '}
-                          <strong>Submit Solution</strong> to grade against hidden test cases.
+                          Press <strong>Run</strong> to try the examples, or <strong>Submit</strong> to check hidden tests.
                         </p>
                       )}
                     </div>
                   )}
 
                   {consoleTab === 'trace' && (
-                    <div className="grid gap-3 font-mono sm:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-3">
                       <div className="rounded-lg border border-border-subtle bg-surface p-3">
-                        <span className="text-[11px] uppercase text-content-muted">
-                          Expected Time
+                        <span className="text-xs text-content-muted">
+                          Expected time
                         </span>
-                        <p className="mt-1 text-sm font-semibold text-accent">
+                        <p className="mt-1 text-sm font-semibold text-content-primary">
                           {problem.expectedTimeComplexity || '—'}
                         </p>
                       </div>
                       <div className="rounded-lg border border-border-subtle bg-surface p-3">
-                        <span className="text-[11px] uppercase text-content-muted">
-                          Expected Space
+                        <span className="text-xs text-content-muted">
+                          Expected space
                         </span>
                         <p className="mt-1 text-sm font-semibold text-content-primary">
                           {problem.expectedSpaceComplexity || '—'}
                         </p>
                       </div>
                       <div className="rounded-lg border border-border-subtle bg-surface p-3">
-                        <span className="text-[11px] uppercase text-content-muted">
-                          Last Runtime
+                        <span className="text-xs text-content-muted">
+                          Last runtime
                         </span>
                         <p className="mt-1 text-sm font-semibold text-content-primary">
                           {lastRuntime !== null ? `${lastRuntime} ms` : 'Run code to measure'}
@@ -1445,19 +1473,19 @@ export default function ProblemWorkspacePage() {
                   <div className="hidden items-center gap-3 text-[11px] text-content-muted sm:flex">
                     <span>
                       Shortcuts:{' '}
-                      <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
+                      <kbd>
                         Ctrl+&apos;
                       </kbd>{' '}
                       Console
                     </span>
                     <span>
-                      <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
+                      <kbd>
                         Ctrl+Enter
                       </kbd>{' '}
                       Run
                     </span>
                     <span>
-                      <kbd className="rounded border border-border-subtle bg-surface-secondary px-1.5 py-0.5 font-mono text-content-secondary">
+                      <kbd>
                         Ctrl+Shift+Enter
                       </kbd>{' '}
                       Submit
@@ -1477,8 +1505,8 @@ export default function ProblemWorkspacePage() {
                           onClick={handleRun}
                           className="cf-btn-secondary px-3.5 py-1.5 text-xs"
                         >
-                          <Play className="h-3.5 w-3.5 text-accent" />
-                          {running ? 'Running...' : 'Run Code'}
+                          <Play className="h-3.5 w-3.5" />
+                          {running ? 'Running…' : 'Run'}
                         </button>
                         <button
                           type="button"
@@ -1487,7 +1515,7 @@ export default function ProblemWorkspacePage() {
                           className="cf-btn-primary px-4 py-1.5 text-xs"
                         >
                           <Send className="h-3.5 w-3.5" />
-                          {submitting ? 'Judging...' : 'Submit Solution'}
+                          {submitting ? 'Judging…' : 'Submit'}
                         </button>
                       </>
                     )}
@@ -1512,9 +1540,9 @@ export default function ProblemWorkspacePage() {
             onClick={(e) => e.stopPropagation()}
             className="cf-panel-pop flex h-full w-80 flex-col border-r border-border-subtle bg-surface-secondary shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated px-4 py-3">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-content-primary">
-                Problem Catalog
+            <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+              <span className="text-sm font-semibold text-content-primary">
+                Problems
               </span>
               <button
                 type="button"
@@ -1533,7 +1561,7 @@ export default function ProblemWorkspacePage() {
                   onClick={() => setDrawerOpen(false)}
                   className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors ${
                     item.slug === slug
-                      ? 'bg-accent-muted text-content-primary font-semibold'
+                      ? 'bg-surface-elevated text-content-primary font-semibold'
                       : 'text-content-secondary hover:bg-surface-elevated hover:text-content-primary'
                   }`}
                 >
