@@ -8,6 +8,8 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Inter Tight"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        // Handwritten "red pen" notes, used sparingly (the Dryrun notebook touch).
+        hand: ['Caveat', '"Comic Sans MS"', 'cursive'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
@@ -37,6 +39,8 @@ export default {
           DEFAULT: 'rgb(var(--success-rgb) / <alpha-value>)',
           muted: 'var(--success-muted)',
         },
+        // Teacher's red pen for handwritten notes and circles.
+        pen: 'var(--pen)',
         // Solid primary buttons: light on dark, dark on light.
         solid: {
           DEFAULT: 'var(--solid-bg)',
