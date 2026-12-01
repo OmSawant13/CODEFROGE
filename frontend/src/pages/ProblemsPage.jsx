@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Bookmark, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ArrowRight, Bookmark, ChevronLeft, ChevronRight, Search, Shuffle } from 'lucide-react';
 import { problemApi } from '../api/problemApi';
 import { userApi } from '../api/userApi';
 import { PROBLEM_CATEGORIES } from '../utils/constants';
 import { DifficultyBadge, ProblemStatusIcon } from '../components/common/Badges';
 import Spinner from '../components/common/Spinner';
 
+const POINTS_MAP = { Easy: 10, Medium: 25, Hard: 50 };
+
 export default function ProblemsPage() {
+  const navigate = useNavigate();
   const { isAuthenticated } = useSelector((state) => state.auth);
   const [problems, setProblems] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
@@ -80,18 +83,77 @@ export default function ProblemsPage() {
     }
   };
 
+  const handlePickRandom = () => {
+    if (problems.length === 0) return;
+    const picked = problems[Math.floor(Math.random() * problems.length)];
+    navigate(`/problems/${picked.slug}`);
+  };
+
+  const difficultyCards = [
+    { id: '', label: 'All Tracks', sub: 'Full Problem Set' },
+    { id: 'Easy', label: 'Easy', sub: '+10 pts · Foundations' },
+    { id: 'Medium', label: 'Medium', sub: '+25 pts · Interview Core' },
+    { id: 'Hard', label: 'Hard', sub: '+50 pts · Contest Tier' },
+  ];
+
   return (
     <div className="cf-fade-up mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {/* Arena Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-content-primary">Problem Set</h1>
+          <span className="font-mono text-xs uppercase tracking-wider text-accent">
+            CodeForge Practice Arena
+          </span>
+          <h1 className="mt-1 text-2xl font-bold text-content-primary">
+            Algorithm &amp; Data Structure Challenges
+          </h1>
           <p className="mt-1 text-sm text-content-secondary">
-            Practice curated algorithmic challenges across data structures and patterns.
+            Filter by track, master patterns, and earn arena rating points.
           </p>
         </div>
-        <span className="font-mono text-xs text-content-muted">
-          {pagination.total} problem{pagination.total === 1 ? '' : 's'}
-        </span>
+
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs text-content-muted">
+            {pagination.total} problem{pagination.total === 1 ? '' : 's'}
+          </span>
+          <button
+            type="button"
+            disabled={problems.length === 0}
+            onClick={handlePickRandom}
+            className="cf-btn-secondary px-3.5 py-2 text-xs"
+          >
+            <Shuffle className="h-3.5 w-3.5 text-accent" />
+            Pick Random
+          </button>
+        </div>
+      </div>
+
+      {/* Interactive Difficulty Track Cards */}
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {difficultyCards.map((card) => {
+          const active = difficulty === card.id;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => {
+                setDifficulty(card.id);
+                setPage(1);
+              }}
+              className={`cf-card-hover rounded-xl border p-3.5 text-left transition-colors ${
+                active
+                  ? 'border-accent bg-accent-muted'
+                  : 'border-border-subtle bg-surface-secondary'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-content-primary">{card.label}</span>
+                {active && <span className="h-2 w-2 rounded-full bg-accent" />}
+              </div>
+              <p className="mt-1 font-mono text-[11px] text-content-muted">{card.sub}</p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Topic Pills Bar */}
@@ -130,7 +192,7 @@ export default function ProblemsPage() {
       </div>
 
       {/* Search & Filters */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative lg:col-span-2">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted"
@@ -145,21 +207,6 @@ export default function ProblemsPage() {
             className="cf-input pl-9"
           />
         </div>
-
-        <select
-          aria-label="Filter by difficulty"
-          value={difficulty}
-          onChange={(e) => {
-            setDifficulty(e.target.value);
-            setPage(1);
-          }}
-          className="cf-input"
-        >
-          <option value="">All Difficulties</option>
-          <option value="Easy">Easy</option>
-          <option value="Medium">Medium</option>
-          <option value="Hard">Hard</option>
-        </select>
 
         <select
           aria-label="Filter by status"
@@ -209,11 +256,11 @@ export default function ProblemsPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead className="sticky top-0 z-10 border-b border-border-subtle bg-surface-elevated text-xs uppercase tracking-wider text-content-muted">
                 <tr>
-                  <th scope="col" className="w-14 px-4 py-3 font-medium">
-                    Status
+                  <th scope="col" className="w-12 px-4 py-3 font-medium">
+                    State
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Title
+                    Challenge
                   </th>
                   <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">
                     Topics
@@ -222,13 +269,11 @@ export default function ProblemsPage() {
                     Acceptance
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Difficulty
+                    Tier / Reward
                   </th>
-                  {isAuthenticated && (
-                    <th scope="col" className="w-16 px-4 py-3 text-right font-medium">
-                      Save
-                    </th>
-                  )}
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
@@ -245,7 +290,10 @@ export default function ProblemsPage() {
                         to={`/problems/${problem.slug}`}
                         className="text-content-primary hover:text-accent transition-colors"
                       >
-                        {(page - 1) * 15 + idx + 1}. {problem.title}
+                        <span className="mr-2 font-mono text-xs text-content-muted">
+                          #{String((page - 1) * 15 + idx + 1).padStart(2, '0')}
+                        </span>
+                        {problem.title}
                       </Link>
                     </td>
                     <td className="hidden px-4 py-3.5 md:table-cell">
@@ -260,31 +308,55 @@ export default function ProblemsPage() {
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-xs text-content-secondary">
-                      {problem.acceptanceRate ? `${problem.acceptanceRate}%` : '0%'}
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <div className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-surface sm:block">
+                          <div
+                            className="h-full bg-accent"
+                            style={{ width: `${Math.min(100, problem.acceptanceRate || 0)}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-xs text-content-secondary">
+                          {problem.acceptanceRate ? `${problem.acceptanceRate}%` : '0%'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <DifficultyBadge difficulty={problem.difficulty} />
+                      <div className="flex items-center gap-2">
+                        <DifficultyBadge difficulty={problem.difficulty} />
+                        <span className="hidden font-mono text-[11px] text-content-muted sm:inline">
+                          +{POINTS_MAP[problem.difficulty] || 10}
+                        </span>
+                      </div>
                     </td>
-                    {isAuthenticated && (
-                      <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBookmark(problem)}
-                          aria-label={problem.bookmarked ? 'Remove bookmark' : 'Bookmark problem'}
-                          className={`rounded p-1 transition-colors ${
-                            problem.bookmarked
-                              ? 'text-accent'
-                              : 'text-content-muted hover:text-content-primary'
-                          }`}
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {isAuthenticated && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBookmark(problem)}
+                            aria-label={problem.bookmarked ? 'Remove bookmark' : 'Bookmark problem'}
+                            className={`rounded p-1 transition-colors ${
+                              problem.bookmarked
+                                ? 'text-accent'
+                                : 'text-content-muted hover:text-content-primary'
+                            }`}
+                          >
+                            <Bookmark
+                              className="h-4 w-4"
+                              fill={problem.bookmarked ? 'currentColor' : 'none'}
+                            />
+                          </button>
+                        )}
+                        <Link
+                          to={`/problems/${problem.slug}`}
+                          className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-content-primary hover:border-accent hover:text-accent transition-colors"
                         >
-                          <Bookmark
-                            className="h-4 w-4"
-                            fill={problem.bookmarked ? 'currentColor' : 'none'}
-                          />
-                        </button>
-                      </td>
-                    )}
+                          <span>Solve</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
