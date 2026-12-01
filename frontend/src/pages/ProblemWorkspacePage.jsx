@@ -647,7 +647,7 @@ export default function ProblemWorkspacePage() {
 
               <div className="flex-1 overflow-y-auto p-5">
                 {leftTab === 'description' && (
-                  <div role="tabpanel" className="cf-fade-up space-y-5">
+                  <div role="tabpanel" className="space-y-5">
                     <div className="flex items-center justify-between gap-3">
                       <h1 className="text-xl font-bold text-content-primary">
                         {problemNumber}. {problem.title}
@@ -871,7 +871,7 @@ export default function ProblemWorkspacePage() {
                 )}
 
                 {leftTab === 'editorial' && (
-                  <div role="tabpanel" className="cf-fade-up space-y-4">
+                  <div role="tabpanel" className="space-y-4">
                     <h2 className="text-base font-semibold text-content-primary">
                       Solution Editorial
                     </h2>
@@ -889,13 +889,13 @@ export default function ProblemWorkspacePage() {
                 )}
 
                 {leftTab === 'discussions' && (
-                  <div role="tabpanel" className="cf-fade-up">
+                  <div role="tabpanel">
                     <ProblemDiscussionsTab problemId={problem._id} />
                   </div>
                 )}
 
                 {leftTab === 'submissions' && (
-                  <div role="tabpanel" className="cf-fade-up space-y-3">
+                  <div role="tabpanel" className="space-y-3">
                     {!isAuthenticated ? (
                       <p className="text-xs text-content-secondary">
                         <Link to="/login" className="font-medium text-accent hover:underline">
