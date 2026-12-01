@@ -57,8 +57,8 @@ export default function DashboardPage() {
       label: 'Easy',
       solved: difficultyBreakdown.easy.solved,
       total: difficultyBreakdown.easy.total,
-      barColor: 'bg-neutral-300',
-      textColor: 'text-amber-200',
+      barColor: 'bg-stone-500 dark:bg-neutral-300',
+      textColor: 'text-stone-700 dark:text-amber-200',
     },
     {
       label: 'Medium',
@@ -77,7 +77,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="cf-fade-up mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-content-primary">
@@ -127,7 +127,10 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-surface">
-                    <div className={`h-full ${row.barColor}`} style={{ width: `${pct}%` }} />
+                    <div
+                      className={`h-full transition-all duration-500 ease-out ${row.barColor}`}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </div>
               );

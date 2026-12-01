@@ -187,19 +187,19 @@ export default function ProfilePage() {
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="rounded-lg border border-border-subtle bg-surface p-3">
-              <p className="text-xs text-amber-200">Easy</p>
+              <p className="text-xs text-stone-700 dark:text-amber-200">Easy</p>
               <p className="mt-1 font-mono text-lg font-bold text-content-primary">
                 {profile.easySolved}
               </p>
             </div>
             <div className="rounded-lg border border-border-subtle bg-surface p-3">
-              <p className="text-xs text-accent">Medium</p>
+              <p className="text-xs text-amber-700 dark:text-accent">Medium</p>
               <p className="mt-1 font-mono text-lg font-bold text-content-primary">
                 {profile.mediumSolved}
               </p>
             </div>
             <div className="rounded-lg border border-border-subtle bg-surface p-3">
-              <p className="text-xs text-red-400">Hard</p>
+              <p className="text-xs text-red-600 dark:text-red-400">Hard</p>
               <p className="mt-1 font-mono text-lg font-bold text-content-primary">
                 {profile.hardSolved}
               </p>

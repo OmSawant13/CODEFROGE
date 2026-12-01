@@ -38,14 +38,15 @@ export default function ContestsPage() {
       completed: 'border-border-subtle bg-surface text-content-muted',
     };
     return (
-      <span className={`rounded-md border px-2.5 py-0.5 text-xs font-medium capitalize ${map[status]}`}>
+      <span className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium capitalize ${map[status]}`}>
+        {status === 'live' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-950" />}
         {status}
       </span>
     );
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="cf-fade-up mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-content-primary">
@@ -106,7 +107,7 @@ export default function ContestsPage() {
               <Link
                 key={c._id}
                 to={`/contests/${c._id}`}
-                className="rounded-xl border border-border-subtle bg-surface-secondary p-5 hover:border-accent/50 transition-colors"
+                className="cf-card-hover rounded-xl border border-border-subtle bg-surface-secondary p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-base font-semibold text-content-primary">{c.title}</h2>

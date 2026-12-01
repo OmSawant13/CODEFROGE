@@ -81,7 +81,7 @@ export default function QuickSearchModal({ open, onClose }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl"
+        className="cf-panel-pop w-full max-w-xl overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />

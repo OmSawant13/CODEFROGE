@@ -50,7 +50,7 @@ export default function LandingPage() {
   const { isAuthenticated } = useSelector((state) => state.auth);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+    <div className="cf-fade-up mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
       <div className="grid items-center gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <div className="inline-flex items-center gap-2 rounded-md border border-border-subtle bg-surface-secondary px-3 py-1 font-mono text-xs text-accent">
@@ -122,7 +122,7 @@ export default function LandingPage() {
         {HIGHLIGHTS.map(({ icon: Icon, title, description }) => (
           <div
             key={title}
-            className="rounded-xl border border-border-subtle bg-surface-secondary p-5 hover:border-neutral-600 transition-colors"
+            className="cf-card-hover rounded-xl border border-border-subtle bg-surface-secondary p-5"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle bg-surface-elevated text-accent">
               <Icon className="h-4 w-4" aria-hidden="true" />

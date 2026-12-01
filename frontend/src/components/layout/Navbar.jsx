@@ -241,7 +241,7 @@ export default function Navbar() {
                   </button>
 
                   {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
+                    <div className="cf-panel-pop absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
                       <div className="border-b border-border-subtle bg-surface-elevated px-3.5 py-2.5 text-xs font-semibold text-content-primary">
                         Notifications
                       </div>
@@ -286,7 +286,7 @@ export default function Navbar() {
                   </button>
 
                   {profileMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
+                    <div className="cf-panel-pop absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-border-subtle bg-surface-secondary shadow-2xl">
                       <div className="border-b border-border-subtle bg-surface-elevated px-3.5 py-2.5">
                         <p className="font-mono text-xs font-semibold text-content-primary truncate">
                           {user.username}

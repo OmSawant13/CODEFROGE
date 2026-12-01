@@ -2,9 +2,9 @@ import { CheckCircle2, Circle, Clock } from 'lucide-react';
 
 export function DifficultyBadge({ difficulty }) {
   const styles = {
-    Easy: 'text-amber-200 bg-surface-elevated border-border-subtle',
-    Medium: 'text-accent bg-accent-muted border-accent/30',
-    Hard: 'text-red-400 bg-red-500/10 border-red-500/30',
+    Easy: 'text-stone-700 dark:text-amber-200 bg-surface-elevated border-border-subtle',
+    Medium: 'text-amber-700 dark:text-accent bg-accent-muted border-accent/30',
+    Hard: 'text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/30',
   };
 
   return (
