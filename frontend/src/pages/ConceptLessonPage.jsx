@@ -6,6 +6,8 @@ import { sprintApi } from '../api/sprintApi';
 import { PenNote } from '../components/brand/Notebook';
 import { DifficultyBadge, ProblemStatusIcon } from '../components/common/Badges';
 import Spinner from '../components/common/Spinner';
+import LessonPlayer from '../components/lesson/LessonPlayer';
+import { LESSONS } from '../lessons';
 
 /**
  * Lesson page for one concept of a sprint. The interactive lesson (real-life example,
@@ -47,6 +49,29 @@ export default function ConceptLessonPage() {
   }
   const firstUp = concept.problems.find((p) => !p.solved) || concept.problems[0];
   const nextConcept = sprint.concepts[index + 1];
+  const lesson = LESSONS[concept.id];
+
+  if (lesson) {
+    return (
+      <div className="cf-fade-up mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link to={`/sprint/${sprint.id}`} className="inline-flex items-center gap-1 text-sm text-content-muted hover:text-content-primary">
+            <ChevronLeft className="h-4 w-4" /> {sprint.label} sprint
+          </Link>
+          <p className="text-sm text-content-muted">
+            Concept {index + 1} of {sprint.concepts.length} · <span className="text-content-primary">{concept.name}</span>
+          </p>
+        </div>
+        <LessonPlayer
+          lesson={lesson}
+          storageKey={`runlane_lesson_${sprint.id}_${concept.id}`}
+          solvedSlugs={new Set(concept.problems.filter((p) => p.solved).map((p) => p.slug))}
+          nextHref={nextConcept ? `/sprint/${sprint.id}/learn/${nextConcept.id}` : `/sprint/${sprint.id}`}
+          nextLabel={nextConcept ? `Next concept: ${nextConcept.name}` : `Back to ${sprint.label}`}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="cf-fade-up mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
