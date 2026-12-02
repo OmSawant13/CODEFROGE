@@ -122,17 +122,25 @@ function StepBody({ step, solved, onQuizDone }) {
   return null;
 }
 
+/** Lessons are written as pages of blocks; older single-step lessons become one block per page. */
+function toPages(lesson) {
+  if (lesson.pages) return lesson.pages;
+  return lesson.steps.map((st) => ({ title: st.title, blocks: [st] }));
+}
+
 export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref, nextLabel, checkpoint, returnTo }) {
   // Every lesson ends with the concept's checkpoint question, which gates the next concept.
-  const steps = checkpoint
-    ? [...lesson.steps, { type: 'checkpoint', title: `Checkpoint: ${checkpoint.problem.title}` }]
-    : lesson.steps;
-  const [at, setAt] = useState(() => Math.min(readSaved(storageKey), steps.length - 1));
+  const pages = [
+    ...toPages(lesson),
+    ...(checkpoint ? [{ title: `Checkpoint: ${checkpoint.problem.title}`, checkpoint: true, blocks: [] }] : []),
+  ];
+  const [at, setAt] = useState(() => Math.min(readSaved(storageKey), pages.length - 1));
   const [quizOk, setQuizOk] = useState({});
-  const step = steps[at];
-  const isLast = at === steps.length - 1;
+  const page = pages[at];
+  const isLast = at === pages.length - 1;
   const finishLocked = Boolean(checkpoint) && !checkpoint.passed;
-  const locked = step.type === 'quiz' && !quizOk[at];
+  // Continue unlocks once every quick-check question on this page is answered.
+  const pendingQuiz = page.blocks.some((b, k) => b.type === 'quiz' && !quizOk[`${at}-${k}`]);
 
   useEffect(() => {
     try {
@@ -145,38 +153,44 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
 
   return (
     <div>
-      {/* progress */}
-      <div className="flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1}>
-        {steps.map((s, k) => (
-          <button
-            key={k}
-            type="button"
-            title={s.title}
-            onClick={() => setAt(k)}
-            className={`h-1.5 flex-1 rounded-full transition-colors ${k < at ? 'bg-success' : k === at ? 'bg-accent' : 'bg-surface-elevated hover:bg-border-strong'}`}
-          />
+      {/* progress: one segment per page, labelled */}
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
+        {pages.map((pg, k) => (
+          <button key={k} type="button" onClick={() => setAt(k)} title={pg.title} className="group grid gap-1.5 text-left">
+            <span className={`h-1.5 rounded-full transition-colors ${k < at ? 'bg-success' : k === at ? 'bg-accent' : 'bg-surface-elevated group-hover:bg-border-strong'}`} />
+            <span className={`hidden truncate text-xs lg:block ${k === at ? 'text-content-primary' : 'text-content-muted'}`}>{pg.title}</span>
+          </button>
         ))}
       </div>
 
       <div key={at} className="cf-fade-up mt-8">
-        <p className="text-sm text-content-muted">
-          Step {at + 1} of {steps.length} · <span className="text-accent">{KIND_LABEL[step.type]}</span>
-        </p>
-        <h2 className="mt-2 text-[clamp(26px,3.4vw,36px)] font-semibold leading-tight tracking-tight">{step.title}</h2>
-        <div className="mt-6">
-          {step.type === 'checkpoint' ? (
+        <p className="text-sm text-content-muted">Part {at + 1} of {pages.length}</p>
+        <h2 className="mt-2 text-[clamp(28px,3.6vw,40px)] font-semibold leading-tight tracking-tight">{page.title}</h2>
+
+        {page.checkpoint ? (
+          <div className="mt-8">
             <CheckpointBody checkpoint={checkpoint} returnTo={returnTo} />
-          ) : (
-            <StepBody step={step} solved={solvedSlugs.has(step.slug)} onQuizDone={() => setQuizOk((q) => ({ ...q, [at]: true }))} />
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-12">
+            {page.blocks.map((block, k) => (
+              <section key={k} className={k > 0 ? 'border-t border-border-subtle pt-10' : ''}>
+                <p className="text-sm font-medium text-accent">{KIND_LABEL[block.type]}</p>
+                <h3 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{block.title}</h3>
+                <div className="mt-5">
+                  <StepBody step={block} solved={solvedSlugs.has(block.slug)} onQuizDone={() => setQuizOk((q) => ({ ...q, [`${at}-${k}`]: true }))} />
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="mt-10 flex items-center justify-between gap-3 border-t border-border-subtle pt-6">
+      <div className="mt-12 flex items-center justify-between gap-3 border-t border-border-subtle pt-6">
         <button type="button" onClick={() => setAt((n) => Math.max(0, n - 1))} disabled={at === 0} className="cf-btn-secondary disabled:opacity-40">
           <ChevronLeft className="h-4 w-4" /> Back
         </button>
-        {locked && <span className="hidden text-sm text-content-muted sm:inline">Answer the question to continue</span>}
+        {!isLast && pendingQuiz && <span className="hidden text-sm text-content-muted sm:inline">Answer the quick check on this page to continue</span>}
         {isLast ? (
           finishLocked ? (
             <span className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2 text-sm text-content-muted">
@@ -190,8 +204,8 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
             <span className="text-sm text-success">Lesson complete!</span>
           )
         ) : (
-          <button type="button" onClick={() => setAt((n) => n + 1)} disabled={locked} className="cf-btn-primary disabled:opacity-40">
-            Continue <ArrowRight className="h-4 w-4" />
+          <button type="button" onClick={() => setAt((n) => n + 1)} disabled={pendingQuiz} className="cf-btn-primary disabled:opacity-40">
+            Next: {pages[at + 1].title} <ArrowRight className="h-4 w-4" />
           </button>
         )}
       </div>

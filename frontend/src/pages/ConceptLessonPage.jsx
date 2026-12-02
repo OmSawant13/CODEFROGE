@@ -98,7 +98,7 @@ export default function ConceptLessonPage() {
         </div>
         <LessonPlayer
           lesson={lesson}
-          storageKey={`runlane_lesson_${sprint.id}_${concept.id}`}
+          storageKey={`runlane_lesson_v2_${sprint.id}_${concept.id}`}
           solvedSlugs={new Set(concept.problems.filter((p) => p.solved).map((p) => p.slug))}
           nextHref={nextConcept ? `/sprint/${sprint.id}/learn/${nextConcept.id}` : `/sprint/${sprint.id}`}
           nextLabel={nextConcept ? `Next concept: ${nextConcept.name}` : `Back to ${sprint.label}`}

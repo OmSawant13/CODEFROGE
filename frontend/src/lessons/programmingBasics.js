@@ -252,9 +252,7 @@ function simulateMiddle(values) {
 
 // ---------- the lesson ----------
 
-export default {
-  id: 'programming-basics',
-  steps: [
+const STEPS = [
     {
       type: 'story',
       title: 'An array is a row of lockers',
@@ -451,5 +449,18 @@ export default {
       views: [arr([7, 3, 9, 4], { marks: { 0: 'done', 1: 'done', 2: 'done', 3: 'done' } })],
       note: 'concept 1 done!',
     },
+  ];
+
+// Steps grouped into pages: each page is one complete idea (example, dry run, check, practice).
+export default {
+  id: 'programming-basics',
+  pages: [
+    { title: 'Arrays and loops', blocks: STEPS.slice(0, 4) },
+    { title: 'Copying a row', blocks: STEPS.slice(4, 6) },
+    { title: 'Running sum', blocks: STEPS.slice(6, 9) },
+    { title: 'Decisions in loops', blocks: STEPS.slice(9, 14) },
+    { title: 'Tables: 2D arrays', blocks: STEPS.slice(14, 17) },
+    { title: 'Changing an array in place', blocks: STEPS.slice(17, 21) },
+    { title: 'Linked lists', blocks: STEPS.slice(21) },
   ],
 };
