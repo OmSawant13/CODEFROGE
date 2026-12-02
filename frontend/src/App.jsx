@@ -22,6 +22,7 @@ import ProblemFormPage from './pages/ProblemFormPage';
 import ContestCreatePage from './pages/ContestCreatePage';
 import SprintsPage from './pages/SprintsPage';
 import SprintDetailPage from './pages/SprintDetailPage';
+import ConceptLessonPage from './pages/ConceptLessonPage';
 import { restoreSession } from './store/slices/authSlice';
 import { syncThemeFromSystemOrStorage } from './store/slices/themeSlice';
 
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/problems" element={<ProblemsPage />} />
         <Route path="/sprint" element={<SprintsPage />} />
         <Route path="/sprint/:id" element={<SprintDetailPage />} />
+        <Route path="/sprint/:id/learn/:conceptId" element={<ConceptLessonPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/contests" element={<ContestsPage />} />
         <Route path="/contests/:id" element={<ContestDetailPage />} />

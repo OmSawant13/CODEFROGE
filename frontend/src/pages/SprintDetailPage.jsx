@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft } from 'lucide-react';
 import { sprintApi } from '../api/sprintApi';
 import { DifficultyBadge, ProblemStatusIcon } from '../components/common/Badges';
 import Spinner from '../components/common/Spinner';
@@ -126,6 +126,11 @@ export default function SprintDetailPage() {
                       <li key={l} className="list-disc">{l}</li>
                     ))}
                   </ul>
+                  <div className="mt-5 pl-11">
+                    <Link to={`/sprint/${sprint.id}/learn/${c.id}`} className="cf-btn-primary h-10">
+                      <BookOpen className="h-4 w-4" /> Learn the concept
+                    </Link>
+                  </div>
                   {isAuthenticated && (
                     <div className="mt-4 pl-11">
                       <div className="mb-1 text-xs text-content-muted">{c.solvedCount} / {c.problems.length} solved</div>
