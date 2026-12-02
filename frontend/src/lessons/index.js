@@ -1,6 +1,8 @@
-/** Interactive lessons by concept id (see components/lesson). Concepts without one show an overview. */
+/** Interactive lessons by concept id (see components/lesson). Each lesson maps plan days to pages. */
 import programmingBasics from './programmingBasics.js';
+import complexity from './complexity.js';
+import hashmaps from './hashmaps.js';
 
-export const LESSONS = {
-  [programmingBasics.id]: programmingBasics,
-};
+const ALL = [programmingBasics, complexity, hashmaps];
+
+export const LESSONS = Object.fromEntries(ALL.map((l) => [l.id, l]));
