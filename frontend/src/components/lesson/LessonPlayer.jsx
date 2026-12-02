@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, ChevronLeft, Lock } from 'lucide-react';
 import DryRun, { Question } from './DryRun';
@@ -196,13 +196,29 @@ function toPages(lesson) {
   return lesson.steps.map((st) => ({ title: st.title, blocks: [st] }));
 }
 
-export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref, nextLabel, checkpoint, returnTo }) {
+export default function LessonPlayer({
+  lesson,
+  storageKey,
+  initialStep,
+  onStepChange,
+  solvedSlugs,
+  nextHref,
+  nextLabel,
+  checkpoint,
+  returnTo,
+}) {
   // Every lesson ends with the concept's checkpoint question, which gates the next concept.
   const pages = [
     ...toPages(lesson),
     ...(checkpoint ? [{ title: `Checkpoint: ${checkpoint.problem.title}`, checkpoint: true, blocks: [] }] : []),
   ];
-  const [at, setAt] = useState(() => Math.min(readSaved(storageKey), pages.length - 1));
+  const [at, setAt] = useState(() => {
+    const start = initialStep !== undefined && initialStep !== null ? initialStep : readSaved(storageKey);
+    return Math.max(0, Math.min(start, pages.length - 1));
+  });
+  const lastSyncedRef = useRef(initialStep !== undefined && initialStep !== null ? initialStep : null);
+  const onStepChangeRef = useRef(onStepChange);
+  onStepChangeRef.current = onStepChange;
   const [quizOk, setQuizOk] = useState({});
   const [lang, setLang] = useState(readLang);
   const page = pages[at];
@@ -216,6 +232,10 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
       localStorage.setItem(storageKey, String(at));
     } catch {
       // progress is a convenience
+    }
+    if (onStepChangeRef.current && lastSyncedRef.current !== at) {
+      lastSyncedRef.current = at;
+      onStepChangeRef.current(at);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [at, storageKey]);

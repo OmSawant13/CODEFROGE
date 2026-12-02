@@ -1,4 +1,4 @@
-const { Problem } = require('../models');
+const { Problem, User } = require('../models');
 const { SPRINTS } = require('../utils/sprints');
 const AppError = require('../utils/AppError');
 
@@ -17,6 +17,7 @@ function solvedSet(user) {
 
 function summarise(sprint, index, solved) {
   const problems = sprint.concepts.flatMap((c) => c.problems).map((s) => index.get(s)).filter(Boolean);
+  const solvedCount = problems.filter((p) => solved.has(p._id.toString())).length;
   return {
     id: sprint.id,
     label: sprint.label,
@@ -26,8 +27,16 @@ function summarise(sprint, index, solved) {
     days: sprint.days,
     conceptCount: sprint.concepts.length,
     problemCount: problems.length,
-    solvedCount: problems.filter((p) => solved.has(p._id.toString())).length,
+    solvedCount,
+    completed: problems.length > 0 && solvedCount === problems.length,
   };
+}
+
+function serializeLessonProgress(user) {
+  if (!user?.lessonProgress) return {};
+  return user.lessonProgress instanceof Map
+    ? Object.fromEntries(user.lessonProgress.entries())
+    : { ...user.lessonProgress };
 }
 
 /** All levels with their own counts plus cumulative counts (each level includes the ones below). */
@@ -85,10 +94,31 @@ async function getSprint(id, user) {
   return {
     ...summarise(sprint, index, solved),
     concepts,
+    lessonProgress: serializeLessonProgress(user),
     // Levels below this one, so the page can show "builds on 3 LPA (12/34 solved)".
     previous: SPRINTS.slice(0, at).map((s) => summarise(s, index, solved)),
     next: SPRINTS[at + 1] ? { id: SPRINTS[at + 1].id, label: SPRINTS[at + 1].label } : null,
   };
 }
 
-module.exports = { listSprints, getSprint };
+async function saveLessonProgress(sprintId, user, { conceptId, day, step }) {
+  const sprint = SPRINTS.find((s) => s.id === sprintId);
+  if (!sprint) throw new AppError('Sprint not found.', 404);
+  const concept = sprint.concepts.find((c) => c.id === conceptId);
+  if (!concept) throw new AppError('Concept not found in sprint.', 404);
+
+  const dayNum = Number(day);
+  const stepNum = Number(step);
+  if (!Number.isInteger(dayNum) || dayNum < concept.days[0] || dayNum > concept.days[1]) {
+    throw new AppError('Invalid lesson day.', 400);
+  }
+  if (!Number.isInteger(stepNum) || stepNum < 0 || stepNum > 100) {
+    throw new AppError('Invalid lesson step.', 400);
+  }
+
+  const key = `${concept.id}_d${dayNum}`;
+  await User.updateOne({ _id: user._id }, { $set: { [`lessonProgress.${key}`]: stepNum } });
+  return { key, step: stepNum };
+}
+
+module.exports = { listSprints, getSprint, saveLessonProgress };

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { User, Problem, Submission, Contest } = require('../models');
 const AppError = require('../utils/AppError');
+const sprintService = require('./sprintService');
 
 async function computeGlobalRank(user) {
   const higherUsers = await User.countDocuments({
@@ -152,7 +153,7 @@ async function getDashboardData(user) {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
 
-  const [stats, recentSubmissions, recommendedProblems, upcomingContests] = await Promise.all([
+  const [stats, recentSubmissions, recommendedProblems, upcomingContests, sprints] = await Promise.all([
     getUserStatsByUsername(user.username),
     Submission.find({ userId: user._id })
       .select('problemId language verdict executionTime memoryUsed submittedAt')
@@ -173,6 +174,7 @@ async function getDashboardData(user) {
       .sort({ startTime: 1 })
       .limit(4)
       .lean(),
+    sprintService.listSprints(user),
   ]);
 
   const dailyChart = stats.activityHeatmap.filter((d) => new Date(d.date) >= thirtyDaysAgo);
@@ -183,6 +185,7 @@ async function getDashboardData(user) {
       ...stats,
       dailyChart,
     },
+    sprints,
     recentSubmissions,
     recommendedProblems,
     upcomingContests,

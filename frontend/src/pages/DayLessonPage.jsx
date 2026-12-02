@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
+import { sprintApi } from '../api/sprintApi';
 import LessonPlayer from '../components/lesson/LessonPlayer';
 import { ConceptStatus, LockedConcept, dayStorageKey, useConcept } from '../components/sprint/conceptShared';
 import { LESSONS } from '../lessons';
@@ -59,6 +60,12 @@ export default function DayLessonPage() {
         key={day}
         lesson={{ pages }}
         storageKey={dayStorageKey(sprint.id, concept.id, day)}
+        initialStep={sprint.lessonProgress?.[`${concept.id}_d${day}`]}
+        onStepChange={(step) => {
+          if (isAuthenticated) {
+            sprintApi.saveProgress(sprint.id, { conceptId: concept.id, day, step }).catch(() => {});
+          }
+        }}
         solvedSlugs={new Set(concept.problems.filter((p) => p.solved).map((p) => p.slug))}
         nextHref={next.href}
         nextLabel={next.label}

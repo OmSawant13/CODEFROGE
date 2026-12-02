@@ -85,6 +85,11 @@ const userSchema = new mongoose.Schema(
         ref: 'Problem',
       },
     ],
+    lessonProgress: {
+      type: Map,
+      of: Number,
+      default: {},
+    },
     totalPoints: {
       type: Number,
       default: 0,

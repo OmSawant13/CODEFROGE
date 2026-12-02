@@ -68,4 +68,34 @@ describe('Sprints (DSA by target package)', () => {
     expect(after[1].unlocked).toBe(true);
     expect(after[2].unlocked).toBe(false);
   });
+
+  it('persists lesson step progress in DB and includes sprint completion on dashboard', async () => {
+    const admin = await User.create({ username: 'dash_admin', email: 'da@test.dev', passwordHash: 'x'.repeat(60), role: 'admin' });
+    const [first] = SPRINTS[0].concepts[0].problems;
+    const p = await Problem.create({ title: 'First', slug: first, description: 'Solve first.', difficulty: 'Easy', createdBy: admin._id });
+
+    const reg = await request(app).post('/api/auth/register').send({ username: 'dbuser', email: 'db@test.dev', password: 'Password123' });
+    const auth = { Authorization: `Bearer ${reg.body.data.accessToken}` };
+
+    const guestSave = await request(app).put('/api/sprints/3-lpa/progress').send({ conceptId: 'programming-basics', day: 1, step: 2 });
+    expect(guestSave.status).toBe(401);
+
+    const saved = await request(app).put('/api/sprints/3-lpa/progress').set(auth).send({ conceptId: 'programming-basics', day: 1, step: 2 });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.progress).toEqual({ key: 'programming-basics_d1', step: 2 });
+
+    const badDay = await request(app).put('/api/sprints/3-lpa/progress').set(auth).send({ conceptId: 'programming-basics', day: 99, step: 1 });
+    expect(badDay.status).toBe(400);
+
+    await User.updateOne({ email: 'db@test.dev' }, { $addToSet: { solvedProblemIds: p._id } });
+    const sprintRes = await request(app).get('/api/sprints/3-lpa').set(auth);
+    expect(sprintRes.status).toBe(200);
+    expect(sprintRes.body.data.sprint.lessonProgress).toEqual({ 'programming-basics_d1': 2 });
+    expect(sprintRes.body.data.sprint.completed).toBe(true);
+
+    const dash = await request(app).get('/api/users/dashboard').set(auth);
+    expect(dash.status).toBe(200);
+    expect(dash.body.data.sprints[0]).toMatchObject({ id: '3-lpa', solvedCount: 1, problemCount: 1, completed: true });
+    expect(dash.body.data.sprints[1]).toMatchObject({ id: '6-lpa', completed: false });
+  });
 });

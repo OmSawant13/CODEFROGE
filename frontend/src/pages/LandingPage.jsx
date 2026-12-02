@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { problemApi } from '../api/problemApi';
 import RunTerminal from '../components/brand/RunTerminal';
+import SprintShowcase from '../components/brand/SprintShowcase';
 import { PenArrow, PenNote, TraceNotebook } from '../components/brand/Notebook';
 import { DifficultyBadge } from '../components/common/Badges';
 
@@ -28,7 +29,7 @@ export default function LandingPage() {
     problemApi
       .getProblems({ limit: 3, difficulty: 'Easy' })
       .then((res) => setStarters(res.data.problems || []))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const firstSlug = starters[0]?.slug || 'two-sum';
@@ -39,16 +40,21 @@ export default function LandingPage() {
       <section className="rl-grid relative overflow-hidden border-b border-border-subtle">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
           <div className="cf-fade-up">
-            <h1 className="text-[clamp(44px,6.4vw,80px)] font-semibold leading-[0.98] tracking-tightest">
+            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 py-1 text-xs font-medium text-content-secondary">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+              Built for Indian placements · 3 LPA to 25+ LPA
+            </span>
+            <h1 className="text-[clamp(44px,6.4vw,80px)] font-semibold leading-[1.08] tracking-tightest">
               Write it.
               <br />
               Run it.
               <br />
               <span className="text-content-muted">Ship the answer.</span>
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-content-secondary">
-              A fast, quiet place to practice coding interview problems. Every run streams its tests
-              live, and you see <span className="rl-highlight text-content-primary">exactly where your code breaks</span>.
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-content-secondary">
+              100% placement-focused learning — the Indian way, for the Indians, by the Indians.
+              Every run streams live, and you see{' '}
+              <span className="rl-highlight text-content-primary">exactly where your code breaks</span>.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to={`/problems/${firstSlug}`} className="cf-btn-primary h-12 px-6 text-base">
@@ -71,6 +77,9 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* Package ladder & live dry-run preview */}
+      <SprintShowcase />
 
       {/* Trace mode */}
       <section className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">

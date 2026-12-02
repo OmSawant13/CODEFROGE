@@ -60,7 +60,8 @@ export default function ConceptPage() {
           const solved = problems.filter((p) => p.solved).length;
           const href = `/sprint/${sprint.id}/learn/${concept.id}/day/${day}`;
           const total = pages ? pages.length + 1 + (day === lastDay && concept.checkpoint ? 1 : 0) : 0;
-          const at = pages ? readProgress(dayStorageKey(sprint.id, concept.id, day)) : null;
+          const dbStep = sprint.lessonProgress?.[`${concept.id}_d${day}`];
+          const at = pages ? (dbStep !== undefined ? dbStep : readProgress(dayStorageKey(sprint.id, concept.id, day))) : null;
           const finished = at !== null && at >= total - 1 && solved === problems.length;
           return (
             <li key={day} className={`grid gap-5 rounded-2xl border p-5 sm:p-6 md:grid-cols-[7rem_minmax(0,1fr)_minmax(0,18rem)] ${finished ? 'border-success/40' : 'border-border-subtle'}`}>

@@ -13,7 +13,7 @@ export default function MainLayout() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-content-muted sm:px-6">
           <span className="flex items-center gap-2.5">
             <LogoMark className="h-5 w-5" />
-            Runlane · practice coding problems in a real sandbox
+            CodeForge · practice coding problems in a real sandbox
           </span>
           <nav className="flex gap-5" aria-label="Footer">
             <Link to="/problems" className="hover:text-content-primary">Problems</Link>

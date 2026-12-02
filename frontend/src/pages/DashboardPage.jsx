@@ -42,13 +42,14 @@ export default function DashboardPage() {
     return <div className="p-10 text-center text-sm text-red-400">{error}</div>;
   }
 
-  const { user, stats, recentSubmissions, recommendedProblems, upcomingContests } = data;
+  const { user, stats, sprints = [], recentSubmissions, recommendedProblems, upcomingContests } = data;
   const { difficultyBreakdown } = stats;
+  const completedSprints = sprints.filter((s) => s.completed).length;
 
   const cards = [
     { label: 'Solved Problems', value: user.totalSolved, icon: CheckCircle2 },
+    { label: 'Sprints Done', value: `${completedSprints} / ${sprints.length || 4}`, icon: Award },
     { label: 'Current Streak', value: `${user.currentStreak}d`, icon: Flame },
-    { label: 'Acceptance Rate', value: `${stats.acceptanceRate}%`, icon: TrendingUp },
     { label: 'Global Rank', value: `#${stats.globalRank}`, icon: Trophy },
   ];
 
@@ -159,7 +160,7 @@ export default function DashboardPage() {
                     }}
                   />
                   <Bar dataKey="submissions" name="Total" fill="#52525b" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="accepted" name="Accepted" fill="#5b85ff" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="accepted" name="Accepted" fill="rgb(var(--accent-rgb))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -170,6 +171,57 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Placement Sprints Progress */}
+      {sprints.length > 0 && (
+        <div className="rounded-xl border border-border-subtle bg-surface-secondary p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-content-primary">Placement Sprints</h2>
+              <p className="mt-0.5 text-xs text-content-muted">
+                {completedSprints} of {sprints.length} target package tracks completed · Acceptance {stats.acceptanceRate}%
+              </p>
+            </div>
+            <Link to="/sprint" className="text-xs text-accent hover:underline">
+              Open roadmap
+            </Link>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {sprints.map((s) => {
+              const pct = s.problemCount > 0 ? Math.min(100, (s.solvedCount / s.problemCount) * 100) : 0;
+              return (
+                <Link
+                  key={s.id}
+                  to={`/sprint/${s.id}`}
+                  className={`rounded-xl border p-4 transition-colors hover:border-border-strong ${
+                    s.completed ? 'border-success/40 bg-success-muted/40' : 'border-border-subtle bg-surface'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-base font-semibold text-content-primary">{s.label}</span>
+                    {s.completed ? (
+                      <span className="rounded-full bg-success-muted px-2 py-0.5 font-mono text-[11px] font-medium text-success">
+                        Completed
+                      </span>
+                    ) : (
+                      <span className="font-mono text-xs text-content-muted">
+                        {s.solvedCount}/{s.problemCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 truncate text-xs text-content-secondary">{s.title}</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-elevated">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${s.completed ? 'bg-success' : 'bg-accent'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Recommended Problems, Upcoming Contests & Recent Submissions */}
       <div className="grid gap-6 lg:grid-cols-3">

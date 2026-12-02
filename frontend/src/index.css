@@ -27,6 +27,8 @@
   --paper: #fffdf6;
   --paper-rule: #dfe6f3;
   --paper-margin: rgba(229, 72, 77, 0.35);
+  --brand-rose: #8b454b;
+  --brand-slate: #4d5563;
 }
 
 :root[data-theme='dark'] {
@@ -40,10 +42,10 @@
   --text-primary: #e8eaf2;
   --text-secondary: #a3a8ba;
   --text-muted: #6f758b;
-  --accent-rgb: 91 133 255;
-  --accent-hover: #7a9cff;
-  --accent-muted: rgba(91, 133, 255, 0.14);
-  --accent-ink: #ffffff;
+  --accent-rgb: 245 185 66;
+  --accent-hover: #fcd34d;
+  --accent-muted: rgba(245, 185, 66, 0.13);
+  --accent-ink: #0a0b10;
   --success-rgb: 156 255 87;
   --success-muted: rgba(156, 255, 87, 0.1);
   --solid-bg: #e8eaf2;
@@ -54,6 +56,8 @@
   --paper: #10121a;
   --paper-rule: rgba(255, 255, 255, 0.055);
   --paper-margin: rgba(255, 107, 107, 0.3);
+  --brand-rose: #9c4e55;
+  --brand-slate: #6f7888;
 }
 
 html {
@@ -269,5 +273,54 @@ kbd {
       translate: none;
       scale: 1;
     }
+  }
+}
+
+/* Scroll-triggered section reveal (progressive enhancement; static fallback stays visible) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes rl-scroll-in {
+      from {
+        opacity: 0.15;
+        translate: 0 22px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+
+    .rl-scroll-reveal {
+      animation: rl-scroll-in auto cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+
+  @keyframes rl-float-slow {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .rl-float-slow {
+    animation: rl-float-slow 5s ease-in-out infinite;
+  }
+
+  @keyframes rl-timer-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .rl-timer-fill {
+    transform-origin: left center;
+    animation: rl-timer-fill 2400ms linear forwards;
   }
 }
