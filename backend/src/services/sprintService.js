@@ -23,7 +23,7 @@ function summarise(sprint, index, solved) {
     title: sprint.title,
     audience: sprint.audience,
     rounds: sprint.rounds,
-    weeks: sprint.weeks,
+    days: sprint.days,
     conceptCount: sprint.concepts.length,
     problemCount: problems.length,
     solvedCount: problems.filter((p) => solved.has(p._id.toString())).length,
@@ -53,8 +53,8 @@ async function getSprint(id, user) {
     const problems = c.problems
       .map((slug) => index.get(slug))
       .filter(Boolean)
-      .map((p) => ({ ...p, solved: solved.has(p._id.toString()) }));
-    return { id: c.id, name: c.name, learn: c.learn, problems, solvedCount: problems.filter((p) => p.solved).length };
+      .map((p) => ({ ...p, day: c.problemDays[p.slug], solved: solved.has(p._id.toString()) }));
+    return { id: c.id, name: c.name, days: c.days, learn: c.learn, problems, solvedCount: problems.filter((p) => p.solved).length };
   });
 
   return {

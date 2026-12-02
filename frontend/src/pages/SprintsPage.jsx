@@ -30,7 +30,8 @@ export default function SprintsPage() {
         </h1>
         <p className="mt-4 text-lg text-content-secondary">
           Each level lists the DSA concepts its coding rounds usually test, with problems to practise
-          for every concept. Levels build on each other: 12 LPA includes everything in 3 and 6 LPA.
+          for every concept, following the 60-day placement plan day by day. Levels build on each
+          other: 12 LPA includes everything in 3 and 6 LPA.
         </p>
       </div>
 
@@ -61,7 +62,7 @@ export default function SprintsPage() {
                 <span className="mt-3 text-lg font-semibold tracking-tight">{s.title}</span>
                 <span className="mt-1 text-sm text-content-muted">{s.audience}</span>
                 <span className="mt-6 text-sm text-content-secondary">
-                  {s.conceptCount} concepts · {s.problemCount} problems · about {s.weeks} weeks
+                  {s.conceptCount} concepts · {s.problemCount} problems · Days {s.days[0]}–{s.days[1]}
                 </span>
                 {isAuthenticated && (
                   <div className="mt-4">

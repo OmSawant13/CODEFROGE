@@ -88,7 +88,7 @@ export default function SprintDetailPage() {
           ) : null}
           <div className="text-sm">
             <p className="font-semibold">{sprint.conceptCount} concepts · {sprint.problemCount} problems</p>
-            <p className="text-content-muted">about {sprint.weeks} weeks at 1-2 hours a day</p>
+            <p className="text-content-muted">Days {sprint.days[0]}–{sprint.days[1]} of the plan · 1-3 hours a day</p>
             {isAuthenticated ? (
               <p className="mt-1 text-content-secondary">{sprint.solvedCount} solved so far</p>
             ) : (
@@ -105,7 +105,7 @@ export default function SprintDetailPage() {
           return (
             <li key={c.id} className="overflow-hidden rounded-2xl border border-border-subtle">
               <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:p-6">
-                <div>
+                <div className="self-start sm:sticky sm:top-20">
                   <div className="flex items-center gap-3">
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-sm ${
@@ -114,7 +114,12 @@ export default function SprintDetailPage() {
                     >
                       {done ? '✓' : i + 1}
                     </span>
-                    <h2 className="text-lg font-semibold tracking-tight">{c.name}</h2>
+                    <div>
+                      <h2 className="text-lg font-semibold tracking-tight">{c.name}</h2>
+                      <p className="text-xs text-content-muted">
+                        {c.days[0] === c.days[1] ? `Day ${c.days[0]}` : `Days ${c.days[0]}–${c.days[1]}`}
+                      </p>
+                    </div>
                   </div>
                   <ul className="mt-4 grid gap-1.5 pl-11 text-sm text-content-secondary">
                     {c.learn.map((l) => (
@@ -135,10 +140,18 @@ export default function SprintDetailPage() {
                     <Link
                       key={p.slug}
                       to={`/problems/${p.slug}`}
-                      className="group grid grid-cols-[20px_minmax(0,1fr)_auto_16px] items-center gap-3 border-b border-border-subtle px-4 py-3 text-sm last:border-b-0 hover:bg-surface-secondary"
+                      className="group grid grid-cols-[20px_minmax(0,1fr)_auto_auto_16px] items-center gap-3 border-b border-border-subtle px-4 py-3 text-sm last:border-b-0 hover:bg-surface-secondary"
                     >
                       <ProblemStatusIcon status={p.solved ? 'solved' : undefined} />
-                      <span className="truncate font-medium">{p.title}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium">{p.title}</span>
+                        {p.difficulty === 'Hard' && sprint.id !== '25-lpa' && (
+                          <span className="shrink-0 rounded-full border border-border-subtle px-2 py-px text-[11px] text-content-muted" title="Harder than this level needs. Try it after the rest.">
+                            stretch
+                          </span>
+                        )}
+                      </span>
+                      <span className="hidden font-mono text-xs text-content-muted sm:inline">Day {p.day}</span>
                       <DifficultyBadge difficulty={p.difficulty} />
                       <ArrowRight className="h-4 w-4 text-content-muted opacity-0 transition-opacity group-hover:opacity-100" />
                     </Link>
