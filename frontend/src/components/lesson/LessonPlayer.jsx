@@ -5,6 +5,7 @@ import DryRun, { Question } from './DryRun';
 import { CodeView, ViewStack } from './Visuals';
 import { PenNote } from '../brand/Notebook';
 import FormattedText from '../common/FormattedText';
+import { LESSON_LANGS, LangContext, pick, pickNotes, readLang, saveLang, useLang } from '../../lessons/lang';
 
 /*
  * A lesson is a list of small steps, one on screen at a time:
@@ -16,7 +17,7 @@ import FormattedText from '../common/FormattedText';
  * Progress is remembered per lesson in this browser.
  */
 
-const KIND_LABEL = { story: 'Real-life example', explain: 'The idea', mistake: 'Common mistake', dryrun: 'Dry run', quiz: 'Quick check', practice: 'Practice', practiceList: 'Practice', checkpoint: 'Checkpoint' };
+const KIND_LABEL = { story: 'Real-life example', explain: 'The idea', syntax: 'Syntax', mistake: 'Common mistake', dryrun: 'Dry run', quiz: 'Quick check', practice: 'Practice', practiceList: 'Practice', checkpoint: 'Checkpoint' };
 
 function readSaved(key) {
   try {
@@ -60,6 +61,32 @@ function CheckpointBody({ checkpoint, returnTo }) {
 }
 
 function StepBody({ step, solved, solvedSet, returnTo, onQuizDone }) {
+  const lang = useLang();
+  const label = LESSON_LANGS.find((l) => l.id === lang)?.label;
+  if (step.type === 'syntax') {
+    const lines = pick(step.code, lang);
+    const notes = pickNotes(step.notes, lang) || {};
+    const noteRows = Object.entries(notes).sort((a, b) => a[0] - b[0]);
+    return (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-3">
+          {step.body && <FormattedText text={step.body} className="text-[17px] leading-8" />}
+          <p className="text-xs text-content-muted">Written in {label}. Switch language at the top of the lesson.</p>
+          <CodeView lines={lines} />
+        </div>
+        {noteRows.length > 0 && (
+          <ol className="grid min-w-0 gap-2 rounded-2xl border border-border-subtle bg-surface-secondary p-5">
+            {noteRows.map(([line, text]) => (
+              <li key={line} className="grid grid-cols-[3.2rem_minmax(0,1fr)] gap-2 text-[15px] leading-6">
+                <span className="font-mono text-xs leading-6 text-content-muted">line {Number(line) + 1}</span>
+                <FormattedText text={text} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    );
+  }
   if (step.type === 'practiceList') {
     return (
       <div className="grid max-w-4xl gap-4">
@@ -99,16 +126,16 @@ function StepBody({ step, solved, solvedSet, returnTo, onQuizDone }) {
           {step.wrong && (
             <div>
               <p className="mb-1.5 text-sm font-medium text-red-600 dark:text-red-400">✗ Wrong</p>
-              <CodeView lines={step.wrong} />
+              <CodeView lines={pick(step.wrong, lang)} />
             </div>
           )}
           {step.right && (
             <div>
               <p className="mb-1.5 text-sm font-medium text-success">✓ Right</p>
-              <CodeView lines={step.right} />
+              <CodeView lines={pick(step.right, lang)} />
             </div>
           )}
-          {step.code && <CodeView lines={step.code} />}
+          {step.code && <CodeView lines={pick(step.code, lang)} />}
           {step.views && <ViewStack views={step.views} />}
           {step.caption && <p className="text-sm text-content-muted">{step.caption}</p>}
         </div>
@@ -119,6 +146,9 @@ function StepBody({ step, solved, solvedSet, returnTo, onQuizDone }) {
     return (
       <div className="grid grid-cols-1 gap-5">
         {step.intro && <FormattedText text={step.intro} className="max-w-3xl text-[17px] leading-8" />}
+        {lang !== 'python' && (
+          <p className="text-xs text-content-muted">The dry run uses simple Python-style steps so you can focus on the idea; the {label} syntax is in the Syntax boxes.</p>
+        )}
         <DryRun code={step.code} simulate={step.simulate} input={step.input} inputLabel={step.inputLabel} parseInput={step.parseInput} formatInput={step.formatInput} />
       </div>
     );
@@ -127,7 +157,7 @@ function StepBody({ step, solved, solvedSet, returnTo, onQuizDone }) {
     return (
       <div className="grid max-w-3xl grid-cols-1 gap-4">
         {step.intro && <FormattedText text={step.intro} className="text-[17px] leading-8" />}
-        {step.code && <CodeView lines={step.code} />}
+        {step.code && <CodeView lines={pick(step.code, lang)} />}
         {step.views && (
           <div className="rounded-2xl border border-border-subtle bg-surface-secondary p-5">
             <ViewStack views={step.views} />
@@ -174,6 +204,7 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
   ];
   const [at, setAt] = useState(() => Math.min(readSaved(storageKey), pages.length - 1));
   const [quizOk, setQuizOk] = useState({});
+  const [lang, setLang] = useState(readLang);
   const page = pages[at];
   const isLast = at === pages.length - 1;
   const finishLocked = Boolean(checkpoint) && !checkpoint.passed;
@@ -190,7 +221,26 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
   }, [at, storageKey]);
 
   return (
+    <LangContext.Provider value={lang}>
     <div>
+      <div className="mb-6 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Language for code in this lesson">
+        <span className="mr-1 text-sm text-content-muted">Code in</span>
+        {LESSON_LANGS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="radio"
+            aria-checked={lang === l.id}
+            onClick={() => {
+              setLang(l.id);
+              saveLang(l.id);
+            }}
+            className={`h-8 rounded-full border px-3.5 text-sm transition-colors ${lang === l.id ? 'border-accent bg-accent-muted font-medium text-content-primary' : 'border-border-subtle text-content-secondary hover:border-border-strong'}`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
       {/* progress: one segment per page, labelled */}
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
         {pages.map((pg, k) => (
@@ -248,5 +298,6 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
         )}
       </div>
     </div>
+    </LangContext.Provider>
   );
 }

@@ -399,6 +399,166 @@ function simulateFunction(p) {
   ];
 }
 
+// ---------- syntax boxes: the same idea in each language ----------
+
+const SYN_VARIABLES = {
+  type: 'syntax',
+  title: 'Variables in your language',
+  body: 'Python works out the type of a box by itself. Java and C++ make you say the **type** when you create the box, and the box can then only hold that kind of value.',
+  code: {
+    py: ['coins = 5           # whole number', 'price = 2.5         # decimal number', 'name = "Riya"       # text (a string)', 'is_open = True      # True or False', 'coins = coins + 3', 'print(coins)        # shows 8'],
+    java: ['int coins = 5;', 'double price = 2.5;', 'String name = "Riya";', 'boolean isOpen = true;', 'coins = coins + 3;', 'System.out.println(coins);   // shows 8'],
+    cpp: ['int coins = 5;', 'double price = 2.5;', 'string name = "Riya";', 'bool isOpen = true;', 'coins = coins + 3;', 'cout << coins << endl;       // shows 8'],
+    js: ['let coins = 5;', 'let price = 2.5;', 'let name = "Riya";', 'let isOpen = true;', 'coins = coins + 3;', 'console.log(coins);          // shows 8'],
+  },
+  notes: {
+    py: { 0: 'No type and no `;`. The box is created the first time you assign to it.', 3: '`True` and `False` start with a capital letter in Python.', 5: '`#` starts a comment: notes for humans, ignored by the computer.' },
+    java: { 0: '`int` = whole numbers, up to about 2.1 billion. Bigger answers need `long`.', 1: '`double` = numbers with a decimal point.', 2: '`String` with a capital S. Text goes in double quotes.', 4: 'Every statement ends with `;`. Forgetting it is a compile error.', 5: '`//` starts a comment.' },
+    cpp: { 0: '`int` = whole numbers, up to about 2.1 billion. Bigger answers need `long long`.', 2: '`string` (small s) needs `#include <string>`; the judge already includes everything.', 4: 'Every statement ends with `;`.', 5: '`cout << x` prints x; `endl` moves to a new line.' },
+    js: { 0: '`let` creates a box you can change later. `const` creates one you cannot reassign.', 3: '`true` and `false` are lowercase.', 4: 'The `;` at the end is optional in JavaScript, but writing it is a good habit.' },
+  },
+};
+
+const SYN_ARRAYS = {
+  type: 'syntax',
+  title: 'Arrays in your language',
+  code: {
+    py: ['nums = [7, 3, 9, 4]', 'zeros = [0] * 5          # [0, 0, 0, 0, 0]', 'first = nums[0]', 'nums[1] = 8', 'n = len(nums)', 'nums.append(6)           # add a box at the end'],
+    java: ['int[] nums = {7, 3, 9, 4};', 'int[] zeros = new int[5];       // five boxes, all 0', 'int first = nums[0];', 'nums[1] = 8;', 'int n = nums.length;', 'List<Integer> list = new ArrayList<>();', 'list.add(6);                    // a list that can grow'],
+    cpp: ['vector<int> nums = {7, 3, 9, 4};', 'vector<int> zeros(5, 0);        // five boxes, all 0', 'int first = nums[0];', 'nums[1] = 8;', 'int n = nums.size();', 'nums.push_back(6);              // add a box at the end'],
+    js: ['let nums = [7, 3, 9, 4];', 'let zeros = new Array(5).fill(0);  // five boxes, all 0', 'let first = nums[0];', 'nums[1] = 8;', 'let n = nums.length;', 'nums.push(6);                      // add a box at the end'],
+  },
+  notes: {
+    py: { 0: 'A Python list can grow and shrink, and can even mix types (avoid that).', 1: '`[0] * 5` repeats the list five times.', 5: '`append` adds one box at the end.' },
+    java: { 0: '`int[]` means "an array of ints". Its size is fixed once it is made.', 1: '`new int[5]` makes 5 boxes, all starting at 0.', 4: '`.length` with no brackets for arrays (but `.length()` for a String and `.size()` for a List).', 5: 'Need an array that grows? Use an `ArrayList`. It holds `Integer` (the object version of int).' },
+    cpp: { 0: '`vector<int>` is C++\'s growable array. Problems give you `vector<int>& nums`.', 1: '`zeros(5, 0)`: 5 boxes, each set to 0.', 4: '`.size()` gives the length.', 5: '`push_back` adds one box at the end.' },
+    js: { 0: 'JavaScript arrays can grow and shrink freely.', 1: '`new Array(5)` makes 5 empty slots; `.fill(0)` puts 0 in each.', 4: '`.length` with no brackets.', 5: '`push` adds one box at the end.' },
+  },
+};
+
+const SYN_FOR = {
+  type: 'syntax',
+  title: 'For loops in your language',
+  body: 'In Java, C++ and JavaScript the loop is written `for (start; condition; step)`. The condition uses **`<`**, not `<=`: that is the same "stop before the end" rule as `range`.',
+  code: {
+    py: ['for i in range(len(nums)):      # i = 0, 1, ..., n-1', '    print(nums[i])', '', 'for x in nums:                  # each value, no index', '    print(x)'],
+    java: ['for (int i = 0; i < nums.length; i++) {', '    System.out.println(nums[i]);', '}', '', 'for (int x : nums) {             // each value, no index', '    System.out.println(x);', '}'],
+    cpp: ['for (int i = 0; i < nums.size(); i++) {', '    cout << nums[i] << endl;', '}', '', 'for (int x : nums) {             // each value, no index', '    cout << x << endl;', '}'],
+    js: ['for (let i = 0; i < nums.length; i++) {', '    console.log(nums[i]);', '}', '', 'for (const x of nums) {          // each value, no index', '    console.log(x);', '}'],
+  },
+  notes: {
+    py: { 0: 'The `:` and the indentation (4 spaces) decide what is inside the loop.', 3: 'Use this form when you need the values but not their positions.' },
+    java: { 0: 'Three parts: `int i = 0` runs once at the start; `i < nums.length` is checked before every round; `i++` (add 1) runs after every round.', 2: 'The `{ }` braces mark what is inside the loop. Indentation is only for humans.', 4: 'The "for-each" loop: x takes each value in turn.' },
+    cpp: { 0: 'Three parts: start, condition checked before every round, and `i++` after every round.', 2: 'The `{ }` braces mark the loop body.', 4: 'The range-based loop: x takes each value in turn.' },
+    js: { 0: 'Use `let` for the counter (not `const`, because it changes).', 4: 'Use `of` for values. `for (const i in nums)` gives the indexes as text: a common trap.' },
+  },
+};
+
+const SYN_CONDITIONS = {
+  type: 'syntax',
+  title: 'Conditions in your language',
+  code: {
+    py: ['if marks >= 90:', '    grade = "A"', 'elif marks >= 60:', '    grade = "B"', 'else:', '    grade = "C"', '', 'if x % 2 == 0 and x > 10:   # both must be true', '    print("big even")', 'if x < 0 or x > 100:        # at least one true', '    print("out of range")', '', 'q = 14 // 3    # 4  whole-number division', 'r = 14 % 3     # 2  remainder'],
+    java: ['if (marks >= 90) {', '    grade = "A";', '} else if (marks >= 60) {', '    grade = "B";', '} else {', '    grade = "C";', '}', '', 'if (x % 2 == 0 && x > 10) {    // both must be true', '    System.out.println("big even");', '}', 'if (x < 0 || x > 100) { ... }  // at least one true', '', 'int q = 14 / 3;   // 4  (int / int drops the decimals)', 'int r = 14 % 3;   // 2'],
+    cpp: ['if (marks >= 90) {', '    grade = "A";', '} else if (marks >= 60) {', '    grade = "B";', '} else {', '    grade = "C";', '}', '', 'if (x % 2 == 0 && x > 10) {    // both must be true', '    cout << "big even" << endl;', '}', 'if (x < 0 || x > 100) { ... }  // at least one true', '', 'int q = 14 / 3;   // 4  (int / int drops the decimals)', 'int r = 14 % 3;   // 2'],
+    js: ['if (marks >= 90) {', '    grade = "A";', '} else if (marks >= 60) {', '    grade = "B";', '} else {', '    grade = "C";', '}', '', 'if (x % 2 === 0 && x > 10) {   // both must be true', '    console.log("big even");', '}', 'if (x < 0 || x > 100) { ... }  // at least one true', '', 'let q = Math.floor(14 / 3);    // 4  (14 / 3 alone is 4.666...)', 'let r = 14 % 3;                // 2'],
+  },
+  notes: {
+    py: { 2: '`elif` is Python\'s short way of writing "else if".', 7: 'Python uses the words `and`, `or`, `not`.', 12: '`//` divides and drops the decimals. A single `/` would give 4.666...' },
+    java: { 0: 'The condition goes inside `( )`, the code inside `{ }`.', 8: '`&&` means and, `||` means or, `!` means not.', 13: 'Dividing two ints gives an int: the decimals are cut off.' },
+    cpp: { 0: 'The condition goes inside `( )`, the code inside `{ }`.', 8: '`&&` means and, `||` means or, `!` means not.', 13: 'Dividing two ints gives an int: the decimals are cut off.' },
+    js: { 8: 'Use `===` to compare in JavaScript. `==` does surprising conversions (`"5" == 5` is true).', 13: 'JavaScript has only one number type, so `/` keeps the decimals. Use `Math.floor` for whole-number division.' },
+  },
+};
+
+const SYN_WHILE = {
+  type: 'syntax',
+  title: 'While loops in your language',
+  code: {
+    py: ['steps = 0', 'while num > 0:', '    if num % 2 == 0:', '        num //= 2       # halve', '    else:', '        num -= 1        # subtract 1', '    steps += 1'],
+    java: ['int steps = 0;', 'while (num > 0) {', '    if (num % 2 == 0) {', '        num /= 2;        // halve (int division)', '    } else {', '        num--;           // subtract 1', '    }', '    steps++;', '}'],
+    cpp: ['int steps = 0;', 'while (num > 0) {', '    if (num % 2 == 0) {', '        num /= 2;        // halve (int division)', '    } else {', '        num--;           // subtract 1', '    }', '    steps++;', '}'],
+    js: ['let steps = 0;', 'while (num > 0) {', '    if (num % 2 === 0) {', '        num = num / 2;   // exact, because num is even', '    } else {', '        num--;           // subtract 1', '    }', '    steps++;', '}'],
+  },
+  notes: {
+    py: { 3: '`num //= 2` is short for `num = num // 2`. Python has no `++`; write `+= 1`.' },
+    java: { 3: '`num /= 2` is short for `num = num / 2`.', 5: '`num--` subtracts 1; `steps++` adds 1.' },
+    cpp: { 3: '`num /= 2` is short for `num = num / 2`.', 5: '`num--` subtracts 1; `steps++` adds 1.' },
+    js: { 3: 'Careful: for an odd number, `/ 2` would give a decimal in JavaScript.', 5: '`num--` subtracts 1; `steps++` adds 1.' },
+  },
+};
+
+const SYN_GRIDS = {
+  type: 'syntax',
+  title: '2D arrays in your language',
+  code: {
+    py: ['grid = [[1, 5], [7, 3], [3, 5]]', 'rows = len(grid)', 'cols = len(grid[0])', 'for r in range(rows):', '    for c in range(cols):', '        print(grid[r][c])', '', 'blank = [[0] * cols for _ in range(rows)]'],
+    java: ['int[][] grid = {{1, 5}, {7, 3}, {3, 5}};', 'int rows = grid.length;', 'int cols = grid[0].length;', 'for (int r = 0; r < rows; r++) {', '    for (int c = 0; c < cols; c++) {', '        System.out.println(grid[r][c]);', '    }', '}', 'int[][] blank = new int[rows][cols];'],
+    cpp: ['vector<vector<int>> grid = {{1, 5}, {7, 3}, {3, 5}};', 'int rows = grid.size();', 'int cols = grid[0].size();', 'for (int r = 0; r < rows; r++) {', '    for (int c = 0; c < cols; c++) {', '        cout << grid[r][c] << endl;', '    }', '}', 'vector<vector<int>> blank(rows, vector<int>(cols, 0));'],
+    js: ['const grid = [[1, 5], [7, 3], [3, 5]];', 'const rows = grid.length;', 'const cols = grid[0].length;', 'for (let r = 0; r < rows; r++) {', '    for (let c = 0; c < cols; c++) {', '        console.log(grid[r][c]);', '    }', '}', 'const blank = Array.from({ length: rows }, () => new Array(cols).fill(0));'],
+  },
+  notes: {
+    py: { 2: 'Columns = the length of any one row, here row 0.', 7: 'Do NOT write `[[0] * cols] * rows`: that makes every row the SAME list, so changing one row changes all of them.' },
+    java: { 0: '`int[][]` = an array of int arrays.', 2: 'Columns = the length of row 0.', 8: 'A rows × cols table, all 0.' },
+    cpp: { 0: 'A vector of vectors. Problems give you `vector<vector<int>>& grid`.', 8: '`rows` copies of a row of `cols` zeros.' },
+    js: { 8: 'Do NOT use `new Array(rows).fill(new Array(cols).fill(0))`: every row would be the SAME array.' },
+  },
+};
+
+const SYN_FUNCTION = {
+  type: 'syntax',
+  title: 'Writing a function in your language',
+  body: 'Java and C++ write the **return type** before the function name and a type before every parameter. `void` means "returns nothing".',
+  code: {
+    py: ['def add_tax(price):', '    tax = price // 10', '    return price + tax', '', 'bill = add_tax(200)    # 220'],
+    java: ['static int addTax(int price) {', '    int tax = price / 10;', '    return price + tax;', '}', '', 'int bill = addTax(200);    // 220'],
+    cpp: ['int addTax(int price) {', '    int tax = price / 10;', '    return price + tax;', '}', '', 'int bill = addTax(200);    // 220'],
+    js: ['function addTax(price) {', '    const tax = Math.floor(price / 10);', '    return price + tax;', '}', '', 'const bill = addTax(200);  // 220'],
+  },
+  notes: {
+    py: { 0: '`def` starts a function; the parameters go in `( )`, then `:`.', 2: '`return` hands the value back and ends the function.' },
+    java: { 0: '`int` before the name = it returns an int. `int price` = the parameter is an int. (`static` lets you call it without an object; in problems you will not need it.)', 2: '`return` hands the value back and ends the function.' },
+    cpp: { 0: '`int` before the name = it returns an int; `int price` = the parameter is an int.', 2: '`return` hands the value back and ends the function.' },
+    js: { 0: '`function` starts a function. No types are written.', 1: 'Math.floor keeps it a whole number, like `//` in Python.' },
+  },
+};
+
+const SYN_SOLUTION = {
+  type: 'syntax',
+  title: 'The shape of every answer',
+  body: 'This is exactly what you see in the editor for Running Sum. The judge creates the class and calls the function; you write the body and **return** the answer.',
+  code: {
+    py: ['class Solution:', '    def runningSum(self, nums: List[int]) -> List[int]:', '        out = []', '        total = 0', '        for x in nums:', '            total += x', '            out.append(total)', '        return out'],
+    java: ['class Solution {', '    public int[] runningSum(int[] nums) {', '        int[] out = new int[nums.length];', '        int total = 0;', '        for (int i = 0; i < nums.length; i++) {', '            total += nums[i];', '            out[i] = total;', '        }', '        return out;', '    }', '}'],
+    cpp: ['class Solution {', 'public:', '    vector<int> runningSum(vector<int>& nums) {', '        vector<int> out;', '        int total = 0;', '        for (int x : nums) {', '            total += x;', '            out.push_back(total);', '        }', '        return out;', '    }', '};'],
+    js: ['/**', ' * @param {number[]} nums', ' * @return {number[]}', ' */', 'var runningSum = function(nums) {', '    const out = [];', '    let total = 0;', '    for (const x of nums) {', '        total += x;', '        out.push(total);', '    }', '    return out;', '};'],
+  },
+  notes: {
+    py: { 1: '`nums: List[int]` and `-> List[int]` are type hints: "nums is a list of ints, and a list of ints comes back". They are only labels.', 7: 'Return the answer. Printing it would not count.' },
+    java: { 1: '`public int[]` = this function returns an int array. The judge calls it with the test input.', 2: 'Java arrays have a fixed size, so make `out` the right size first.', 8: 'Return the answer. Printing it would not count.' },
+    cpp: { 1: '`public:` lets the judge call the function.', 2: '`vector<int>&` = the same vector, not a copy (the `&`).', 9: 'Return the answer. Printing it would not count.', 11: 'A class in C++ ends with `};` (note the semicolon).' },
+    js: { 0: 'The comment block tells you the types: an array of numbers comes in and goes out.', 4: 'The function is stored in a variable named after the problem.', 11: 'Return the answer. Printing it would not count.' },
+  },
+};
+
+const SYN_LISTNODE = {
+  type: 'syntax',
+  title: 'Linked lists in your language',
+  body: 'The judge already defines `ListNode` for you; you only use it. This is what it looks like and how you walk a list in each language.',
+  code: {
+    py: ['class ListNode:', '    def __init__(self, val=0, next=None):', '        self.val = val', '        self.next = next', '', 'cur = head', 'while cur is not None:', '    print(cur.val)', '    cur = cur.next'],
+    java: ['class ListNode {', '    int val;', '    ListNode next;', '    ListNode(int val) { this.val = val; }', '}', '', 'ListNode cur = head;', 'while (cur != null) {', '    System.out.println(cur.val);', '    cur = cur.next;', '}'],
+    cpp: ['struct ListNode {', '    int val;', '    ListNode *next;', '    ListNode(int x) : val(x), next(nullptr) {}', '};', '', 'ListNode* cur = head;', 'while (cur != nullptr) {', '    cout << cur->val << endl;', '    cur = cur->next;', '}'],
+    js: ['function ListNode(val, next) {', '    this.val = (val === undefined ? 0 : val);', '    this.next = (next === undefined ? null : next);', '}', '', 'let cur = head;', 'while (cur !== null) {', '    console.log(cur.val);', '    cur = cur.next;', '}'],
+  },
+  notes: {
+    py: { 3: '`next` is None for the last node.', 6: '`is not None` is the usual way to check "there is a node here".' },
+    java: { 2: 'A field of type ListNode: the arrow to the next node (or `null`).', 7: '`null` means "no node".' },
+    cpp: { 2: '`ListNode *next` is a **pointer**: it stores where the next node is.', 7: '`nullptr` means "points nowhere".', 8: 'Use `->` (not `.`) to reach a field through a pointer.' },
+    js: { 2: '`null` means "no node".', 6: 'Use `!==` to compare.' },
+  },
+};
+
 // ---------- the lesson, day by day (same days and topics as the plan) ----------
 
 const P = (title, blocks) => ({ title, blocks });
@@ -426,6 +586,7 @@ const VARIABLES = P('Variables: boxes with names', [
     ],
     code: ['coins = 5          # coins holds 5', 'coins = coins + 3  # right side: 5 + 3 = 8, store 8', 'coins += 3         # short way to write the same thing'],
   },
+  SYN_VARIABLES,
   {
     type: 'dryrun',
     title: 'Dry run: watch the boxes change',
@@ -441,8 +602,18 @@ const VARIABLES = P('Variables: boxes with names', [
       '`=` **stores** a value. `==` **asks a question**: "are these two equal?" and answers True or False.',
       'Inside an `if`, you almost always want `==`. Writing `=` there is a classic beginner bug (Python refuses to run it; in C++ it silently does the wrong thing).',
     ],
-    wrong: ['if coins = 4:      # tries to STORE 4', '    print("rich")'],
-    right: ['if coins == 4:     # ASKS: is coins equal to 4?', '    print("rich")'],
+    wrong: {
+      py: ['if coins = 4:        # tries to STORE 4: error', '    print("rich")'],
+      java: ['if (coins = 4) {     // tries to STORE 4: error', '    System.out.println("rich");', '}'],
+      cpp: ['if (coins = 4) {     // STORES 4, always true: silent bug', '    cout << "rich";', '}'],
+      js: ['if (coins = 4) {     // STORES 4, always true: silent bug', '    console.log("rich");', '}'],
+    },
+    right: {
+      py: ['if coins == 4:       # ASKS: is coins equal to 4?', '    print("rich")'],
+      java: ['if (coins == 4) {', '    System.out.println("rich");', '}'],
+      cpp: ['if (coins == 4) {', '    cout << "rich";', '}'],
+      js: ['if (coins === 4) {   // === in JavaScript', '    console.log("rich");', '}'],
+    },
   },
   {
     type: 'quiz',
@@ -477,6 +648,7 @@ const ARRAYS = P('Arrays from zero', [
     code: ['nums = [7, 3, 9, 4]', 'print(nums[0])      # 7', 'nums[1] = 8         # nums is now [7, 8, 9, 4]', 'print(len(nums))    # 4', 'print(nums[len(nums) - 1])  # 4, the last one'],
     views: [arr([7, 8, 9, 4], { label: 'after nums[1] = 8', marks: { 1: 'new' } })],
   },
+  SYN_ARRAYS,
   {
     type: 'dryrun',
     title: 'Try it: open any locker',
@@ -533,15 +705,7 @@ const FOR_LOOPS = P('For loops: walking along the array', [
     parseInput: parseRange,
     formatInput: (v) => `${v.start} ${v.end}`,
   },
-  {
-    type: 'explain',
-    title: 'Why range(len(nums)) is exactly right',
-    body: [
-      '`range(len(nums))` is short for `range(0, len(nums))`. For 4 boxes it gives 0, 1, 2, 3: exactly the valid indexes, never 4.',
-      'In Java and C++ the same loop is written `for (int i = 0; i < n; i++)`. Notice the **`<`**, not `<=`: that is the "but not including" rule.',
-    ],
-    code: ['for i in range(len(nums)):        # Python', '', 'for (int i = 0; i < n; i++)       // Java / C++', '', 'for (let i = 0; i < n; i++)       // JavaScript'],
-  },
+  SYN_FOR,
   {
     type: 'dryrun',
     title: 'Dry run: adding up every locker',
@@ -629,6 +793,7 @@ const CONDITIONS = P('Conditions: making decisions', [
     code: ['14 // 3   # 4  (how many each friend gets)', '14 % 3    # 2  (left over)', '10 % 2    # 0  -> 10 is even', '7 % 2     # 1  -> 7 is odd'],
     note: '% = what is left over',
   },
+  SYN_CONDITIONS,
   {
     type: 'dryrun',
     title: 'Dry run: counting the even numbers',
@@ -684,6 +849,7 @@ const WHILE_LOOPS = P('While loops: repeat until done', [
     },
     formatInput: String,
   },
+  SYN_WHILE,
   {
     type: 'mistake',
     title: 'The endless loop',
@@ -709,6 +875,7 @@ const GRIDS = P('Tables: 2D arrays', [
     caption: 'The highlighted cell is grid[1][0] = 7: row 1, column 0.',
     note: 'grid[row][column]',
   },
+  SYN_GRIDS,
   {
     type: 'dryrun',
     title: 'Dry run: a loop inside a loop',
@@ -746,6 +913,7 @@ const FUNCTIONS = P('Functions: a machine with an input and an output', [
     ],
     code: ['class Solution:', '    def runningSum(self, nums):', '        # nums is the input the judge gives you', '        ...', '        return out   # the judge checks this'],
   },
+  SYN_FUNCTION,
   {
     type: 'dryrun',
     title: 'Dry run: jumping into a function and back',
@@ -760,6 +928,7 @@ const FUNCTIONS = P('Functions: a machine with an input and an output', [
     },
     formatInput: String,
   },
+  SYN_SOLUTION,
   {
     type: 'mistake',
     title: 'print is not return',
@@ -831,8 +1000,9 @@ const LINKED_INTRO = P('A first look at linked lists', [
       '**Linked list:** nodes can live anywhere in memory and are joined by arrows. To reach the 4th node you must walk from the head. But inserting a node only means changing two arrows.',
       'You only ever hold the **head**. Lose it and you lose the whole list.',
     ],
-    code: ['class ListNode:', '    def __init__(self, val=0, next=None):', '        self.val = val      # the value in this node', '        self.next = next    # arrow to the next node (or None)'],
+    views: [arr([1, 2, 3, 4, 5], { label: 'array: side by side, jump anywhere' }), { type: 'list', label: 'linked list: follow the arrows', values: [1, 2, 3, 4, 5], pointers: { head: 0 } }],
   },
+  SYN_LISTNODE,
   {
     type: 'dryrun',
     title: 'Dry run: walking a linked list',

@@ -41,6 +41,7 @@ import SideRail from '../components/layout/SideRail';
 import QuickSearchModal from '../components/layout/QuickSearchModal';
 import Spinner from '../components/common/Spinner';
 import { LogoMark } from '../components/brand/Logo';
+import { readLang, saveLang } from '../lessons/lang';
 
 function formatStopwatch(totalSeconds) {
   const hrs = Math.floor(totalSeconds / 3600);
@@ -78,7 +79,7 @@ export default function ProblemWorkspacePage() {
   const [timerRunning, setTimerRunning] = useState(true);
 
   // Editor state
-  const [language, setLanguage] = useState('python');
+  const [language, setLanguage] = useState(readLang);
   const [codeByLang, setCodeByLang] = useState({});
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -1110,7 +1111,10 @@ export default function ProblemWorkspacePage() {
                     <select
                       aria-label="Select programming language"
                       value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
+                      onChange={(e) => {
+                        setLanguage(e.target.value);
+                        saveLang(e.target.value);
+                      }}
                       className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs font-medium text-content-primary focus:border-accent focus:outline-none"
                     >
                       {LANGUAGES.map((l) => (
