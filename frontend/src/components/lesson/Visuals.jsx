@@ -2,7 +2,7 @@
  * Drawing blocks for lessons. A dry-run frame describes what to show as a list of "views":
  *   { type: 'array', label, values, marks: { [index]: 'current' | 'done' | 'new' | 'dim' | 'bad' }, pointers: { name: index } }
  *   { type: 'grid', label, rows, marks: { 'r,c': mark }, rowNotes: [] }
- *   { type: 'list', label, values, pointers: { name: index } }
+ *   { type: 'list', label, values, pointers: { name: index }, marks, cycleTo }  (cycleTo: the last node points back to that index)
  *   { type: 'vars', vars: { name: value } }
  *   { type: 'text', text }   (a big result line, e.g. "Output: Fizz")
  *   { type: 'tree', label, values, marks: { [index]: mark }, notes: { [index]: text } }
@@ -110,7 +110,7 @@ export function GridView({ label, rows, marks = {}, rowNotes = [], rowLabels, co
   );
 }
 
-export function ListView({ label, values, pointers = {}, marks = {} }) {
+export function ListView({ label, values, pointers = {}, marks = {}, cycleTo }) {
   const names = Object.keys(pointers);
   return (
     <div className="min-w-0">
@@ -129,7 +129,11 @@ export function ListView({ label, values, pointers = {}, marks = {} }) {
               <span className="px-1.5 font-mono text-content-muted" aria-hidden="true">→</span>
             </div>
           ))}
-          <span className="font-mono text-xs text-content-muted">null</span>
+          {cycleTo === undefined || cycleTo === null ? (
+            <span className="font-mono text-xs text-content-muted">null</span>
+          ) : (
+            <span className="whitespace-nowrap font-mono text-xs font-semibold text-pen">↩ back to node {cycleTo} ({values[cycleTo]})</span>
+          )}
         </div>
         {names.length > 0 && (
           <div className="mt-1 flex">
