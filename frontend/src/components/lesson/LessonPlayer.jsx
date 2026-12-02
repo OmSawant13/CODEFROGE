@@ -59,7 +59,7 @@ function CheckpointBody({ checkpoint, returnTo }) {
   );
 }
 
-function StepBody({ step, solved, solvedSet, onQuizDone }) {
+function StepBody({ step, solved, solvedSet, returnTo, onQuizDone }) {
   if (step.type === 'practiceList') {
     return (
       <div className="grid max-w-4xl gap-4">
@@ -76,7 +76,7 @@ function StepBody({ step, solved, solvedSet, onQuizDone }) {
                   </p>
                   <p className="mt-0.5 text-sm text-content-muted">Uses: {item.uses}</p>
                 </div>
-                <Link to={`/problems/${item.slug}`} className={done ? 'cf-btn-secondary h-10' : 'cf-btn-primary h-10'}>
+                <Link to={`/problems/${item.slug}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`} className={done ? 'cf-btn-secondary h-10' : 'cf-btn-primary h-10'}>
                   {done ? 'Open again' : 'Solve it'} <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -216,7 +216,7 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
                 <p className="text-sm font-medium text-accent">{KIND_LABEL[block.type]}</p>
                 <h3 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{block.title}</h3>
                 <div className="mt-5">
-                  <StepBody step={block} solved={solvedSlugs.has(block.slug)} solvedSet={solvedSlugs} onQuizDone={() => setQuizOk((q) => ({ ...q, [`${at}-${k}`]: true }))} />
+                  <StepBody step={block} solved={solvedSlugs.has(block.slug)} solvedSet={solvedSlugs} returnTo={returnTo} onQuizDone={() => setQuizOk((q) => ({ ...q, [`${at}-${k}`]: true }))} />
                 </div>
               </section>
             ))}

@@ -106,6 +106,8 @@ const SPRINTS = LEVELS.map((level) => {
       learn: c.learn,
       problems: steps.map((e) => e.slug),
       problemDays: Object.fromEntries(steps.map((e) => [e.slug, e.day])),
+      // The plan's days for this concept with the sheet's topic for each, e.g. Day 2 "If-Else, Loops, Conditionals".
+      schedule: [...new Map(steps.map((e) => [e.day, e.topic])).entries()].map(([day, topic]) => ({ day, topic })),
     };
   });
   const first = level.concepts[0].days[0];

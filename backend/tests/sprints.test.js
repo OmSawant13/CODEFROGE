@@ -14,6 +14,11 @@ describe('Sprints (DSA by target package)', () => {
     });
     const used = allSprintSlugs();
     expect(new Set(used).size).toBe(used.length);
+    // every concept lists each of its plan days once, in order, with the sheet's topic
+    for (const c of SPRINTS.flatMap((sp) => sp.concepts)) {
+      expect(c.schedule.map((d) => d.day)).toEqual([...new Set(Object.values(c.problemDays))].sort((a, b) => a - b));
+      expect(c.schedule.every((d) => typeof d.topic === 'string' && d.topic.length > 0)).toBe(true);
+    }
     expect([...used].sort()).toEqual([...slugs].sort());
   });
 

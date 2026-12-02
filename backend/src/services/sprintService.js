@@ -72,6 +72,7 @@ async function getSprint(id, user) {
       id: c.id,
       name: c.name,
       days: c.days,
+      schedule: c.schedule,
       learn: c.learn,
       problems,
       solvedCount: problems.filter((p) => p.solved).length,
