@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { CodeView, ViewStack } from './Visuals';
 
@@ -62,6 +62,7 @@ export default function DryRun({ code, simulate, input: initialInput, inputLabel
   const [answered, setAnswered] = useState({});
   const [playing, setPlaying] = useState(false);
   const timer = useRef(null);
+  const inputId = useId();
 
   const frame = frames[Math.min(i, frames.length - 1)];
   const blocked = Boolean(frame.ask) && !answered[i];
@@ -96,17 +97,17 @@ export default function DryRun({ code, simulate, input: initialInput, inputLabel
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-      <div className="grid content-start gap-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+      <div className="grid min-w-0 grid-cols-1 content-start gap-3">
         <CodeView lines={code} active={frame.line} />
         {parseInput && (
           <form onSubmit={applyInput} className="rounded-xl border border-border-subtle p-3">
-            <label htmlFor="dryrun-input" className="text-xs text-content-muted">
+            <label htmlFor={inputId} className="text-xs text-content-muted">
               {inputLabel || 'Try your own input'}
             </label>
             <div className="mt-1.5 flex gap-2">
               <input
-                id="dryrun-input"
+                id={inputId}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 className="cf-input h-10 font-mono text-sm"
@@ -119,7 +120,7 @@ export default function DryRun({ code, simulate, input: initialInput, inputLabel
         )}
       </div>
 
-      <div className="grid content-start gap-4 rounded-xl border border-border-subtle bg-surface-secondary p-4">
+      <div className="grid min-w-0 grid-cols-1 content-start gap-4 rounded-xl border border-border-subtle bg-surface-secondary p-4">
         <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-xs text-content-muted">step {i + 1} / {frames.length}</span>
           <div className="flex items-center gap-1">

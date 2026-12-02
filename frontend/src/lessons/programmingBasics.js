@@ -1,7 +1,8 @@
 /*
  * Lesson: Programming basics (3 LPA sprint, plan Days 1-3).
- * Written for complete beginners: a real-life picture first, then a dry run you can step through,
- * "predict the next step" pauses, then the real problem.
+ * Concept-first and written for someone who has never programmed: every idea is taught fully
+ * (real-life picture, detailed explanation, dry run, common mistakes, quick check), and the
+ * sheet's problems come afterwards as practice.
  *
  * Every dry run is produced by a small simulate(input) function that runs the algorithm and records
  * a frame per step, so learners can type their own input and watch it.
@@ -250,217 +251,552 @@ function simulateMiddle(values) {
   return f;
 }
 
+// ---------- new dry runs for the concept-first lesson ----------
+
+const VARS_CODE = ['coins = 5', 'coins = coins + 3', 'price = 4', 'coins = coins - price', 'is_rich = coins == 4'];
+function simulateVariables() {
+  const f = [];
+  f.push({ line: 0, say: 'Make a box called coins and put 5 in it.', views: [vars({ coins: 5 })] });
+  f.push({
+    line: 1,
+    say: 'Read the right side first: coins + 3. coins is 5 right now.',
+    views: [vars({ coins: 5 })],
+    ask: { q: 'coins is 5. After `coins = coins + 3`, what is inside coins?', options: opts(8, 5, 3, 'coins + 3'), answer: '8', why: 'The right side is worked out first (5 + 3 = 8), then 8 is put back into the box. The old 5 is gone.', hint: 'Work out the right side using the current value, then store the result.' },
+  });
+  f.push({ line: 1, say: 'coins + 3 = 8, so coins now holds 8. The old 5 is thrown away.', views: [vars({ coins: 8 })] });
+  f.push({ line: 2, say: 'A second box, price, holds 4.', views: [vars({ coins: 8, price: 4 })] });
+  f.push({ line: 3, say: 'coins - price = 8 - 4 = 4, stored back into coins.', views: [vars({ coins: 4, price: 4 })] });
+  f.push({ line: 4, say: '`==` does not store anything. It ASKS "are these equal?" and gives True or False. coins is 4, so is_rich = True.', views: [vars({ coins: 4, price: 4, is_rich: 'True' })] });
+  return f;
+}
+
+const INDEX_CODE = ['nums = [7, 3, 9, 4]', 'print(nums[i])'];
+function simulateIndex(i) {
+  const nums = [7, 3, 9, 4];
+  const f = [{ line: 0, say: 'nums has 4 boxes, so the indexes are 0, 1, 2 and 3. The last index is 4 - 1 = 3.', views: [arr(nums, { label: 'nums' }), vars({ 'len(nums)': 4 })] }];
+  if (i >= 0 && i < nums.length) {
+    f.push({ line: 1, say: `Box ${i} exists. It holds ${nums[i]}, so the program prints ${nums[i]}.`, views: [arr(nums, { label: 'nums', marks: { [i]: 'current' }, pointers: { i } }), { type: 'text', text: `Output: ${nums[i]}` }] });
+  } else {
+    f.push({ line: 1, say: `There is no box ${i}. The program crashes with an error. In Java and C++ this is the same mistake (ArrayIndexOutOfBounds / undefined behaviour).`, views: [arr(nums, { label: 'nums' }), { type: 'text', text: 'IndexError: list index out of range' }] });
+  }
+  return f;
+}
+
+const RANGE_CODE = ['for i in range(start, end):', '    print(i)'];
+function simulateRange({ start, end }) {
+  const seen = [];
+  const f = [{ line: 0, say: `range(${start}, ${end}) starts at ${start} and stops BEFORE ${end}. ${end} itself is never produced.`, views: [vars({ start, end }), arr(seen, { label: 'values of i so far', showIndex: false })] }];
+  let asked = false;
+  for (let i = start; i < end; i += 1) {
+    seen.push(i);
+    const step = { line: 1, say: `i = ${i}. Print it.`, views: [vars({ i }), arr(seen, { label: 'values of i so far', marks: { [seen.length - 1]: 'new' }, showIndex: false })] };
+    if (i === end - 1 && !asked && end - start > 1) {
+      asked = true;
+      f.push({
+        line: 0,
+        say: `i was ${i - 1}. The loop asks for the next value.`,
+        views: [vars({ i: i - 1 }), arr(seen.slice(0, -1), { label: 'values of i so far', showIndex: false })],
+        ask: { q: `range(${start}, ${end}): after i = ${i - 1}, does the loop run again?`, options: opts(`yes, with i = ${i}`, `yes, with i = ${end}`, 'no, it stops'), answer: `yes, with i = ${i}`, why: `${i} is still smaller than ${end}, so it runs. After that, ${end} would be next, and range never produces ${end}.` },
+      });
+    }
+    f.push(step);
+  }
+  f.push({ line: 0, say: `Next would be ${end}, but range stops before ${end}. The loop ran ${Math.max(0, end - start)} times.`, views: [vars({ times: Math.max(0, end - start) }), arr(seen, { label: 'all values of i', showIndex: false })] });
+  return f;
+}
+function parseRange(text) {
+  const parts = text.split(/[\s,]+/).filter(Boolean).map(Number);
+  if (parts.length !== 2 || parts.some((x) => !Number.isInteger(x) || x < 0 || x > 12)) return { ok: false, error: 'Two whole numbers from 0 to 12, like: 2 6' };
+  return { ok: true, value: { start: parts[0], end: parts[1] } };
+}
+
+const EVENS_CODE = ['evens = 0', 'for x in nums:', '    if x % 2 == 0:', '        evens = evens + 1', 'return evens'];
+function simulateEvens(nums) {
+  const f = [{ line: 0, say: 'evens counts how many even numbers we have seen. It starts at 0.', views: [arr(nums, { label: 'nums' }), vars({ evens: 0 })] }];
+  let evens = 0;
+  let askedOdd = false;
+  nums.forEach((x, i) => {
+    const even = x % 2 === 0;
+    const marks = Object.fromEntries(nums.map((_, k) => [k, k < i ? 'done' : k === i ? 'current' : undefined]));
+    const step = { line: 2, say: `x = ${x}. ${x} % 2 is ${((x % 2) + 2) % 2}, so ${x} is ${even ? 'even' : 'odd'}.`, views: [arr(nums, { label: 'nums', marks, pointers: { x: i } }), vars({ x, [`${x} % 2`]: ((x % 2) + 2) % 2, evens })] };
+    if (!even && !askedOdd) {
+      askedOdd = true;
+      step.say = `x = ${x}. Is it even?`;
+      step.ask = { q: `${x} % 2 leaves a remainder of 1. Does the if block run?`, options: opts('no, skip it', 'yes, add 1 to evens'), answer: 'no, skip it', why: `x % 2 == 0 is False for ${x}, so the indented line is skipped and evens stays ${evens}.` };
+    }
+    f.push(step);
+    if (even) {
+      evens += 1;
+      f.push({ line: 3, say: `Even, so evens goes up to ${evens}.`, views: [arr(nums, { label: 'nums', marks: { ...marks, [i]: 'new' }, pointers: { x: i } }), vars({ evens })] });
+    }
+  });
+  f.push({ line: 4, say: `Done: ${evens} even number${evens === 1 ? '' : 's'}.`, views: [arr(nums, { label: 'nums', marks: Object.fromEntries(nums.map((_, k) => [k, 'done'])) }), vars({ evens })] });
+  return f;
+}
+
+const ROWS_CODE = ['for r in range(len(grid)):', '    row_total = 0', '    for c in range(len(grid[r])):', '        row_total += grid[r][c]', '    print(row_total)'];
+function simulateRows() {
+  const grid = [[1, 5], [7, 3], [3, 5]];
+  const notes = [null, null, null];
+  const f = [{ line: 0, say: 'The OUTER loop picks a row (r). For each row, the INNER loop walks its columns (c).', views: [{ type: 'grid', label: 'grid', rows: grid, rowNotes: notes.slice() }] }];
+  grid.forEach((row, r) => {
+    let total = 0;
+    f.push({ line: 1, say: `Row ${r}: start a fresh row_total = 0.`, views: [{ type: 'grid', label: 'grid', rows: grid, rowNotes: notes.slice(), marks: Object.fromEntries(row.map((_, c) => [`${r},${c}`, 'current'])) }, vars({ r, row_total: 0 })] });
+    row.forEach((v, c) => {
+      if (r === 1 && c === 1) {
+        f.push({
+          line: 3,
+          say: `r = 1, c = 1. Which cell is grid[1][1]?`,
+          views: [{ type: 'grid', label: 'grid', rows: grid, rowNotes: notes.slice(), marks: { [`${r},${c}`]: 'current' } }, vars({ r, c, row_total: total })],
+          ask: { q: 'grid[1][1] means row 1, column 1. What number is there?', options: opts(3, 7, 5, 1), answer: '3', why: 'Row 1 is [7, 3] (rows count from 0). Column 1 of that row is 3.', hint: 'First pick the row (counting from 0), then the column inside it.' },
+        });
+      }
+      total += v;
+      f.push({ line: 3, say: `grid[${r}][${c}] is ${v}. row_total = ${total}.`, views: [{ type: 'grid', label: 'grid', rows: grid, rowNotes: notes.slice(), marks: { [`${r},${c}`]: 'new' } }, vars({ r, c, row_total: total })] });
+    });
+    notes[r] = `= ${total}`;
+    f.push({ line: 4, say: `Row ${r} is finished: its total is ${total}. Back to the outer loop for the next row.`, views: [{ type: 'grid', label: 'grid', rows: grid, rowNotes: notes.slice() }, vars({ r, row_total: total })] });
+  });
+  f.push({ line: 0, say: 'All rows done. The inner loop ran 2 times for EACH of the 3 rows: 6 cells in total.', views: [{ type: 'grid', label: 'grid', rows: grid, rowNotes: notes.slice() }] });
+  return f;
+}
+
+const WALK_CODE = ['cur = head', 'while cur is not None:', '    print(cur.val)', '    cur = cur.next'];
+function simulateWalk(values) {
+  const f = [{ line: 0, say: 'cur is our finger. It starts on the head (the first node).', views: [{ type: 'list', label: 'linked list', values, pointers: { cur: 0 } }] }];
+  const printed = [];
+  values.forEach((v, i) => {
+    printed.push(v);
+    f.push({ line: 2, say: `cur is on ${v}. Print it.`, views: [{ type: 'list', label: 'linked list', values, pointers: { cur: i }, marks: { [i]: 'current' } }, { type: 'text', text: `Printed: ${printed.join(' ')}` }] });
+    if (i === values.length - 1) {
+      f.push({
+        line: 3,
+        say: `cur is on the last node (${v}). Its next arrow points to nothing.`,
+        views: [{ type: 'list', label: 'linked list', values, pointers: { cur: i }, marks: { [i]: 'current' } }],
+        ask: { q: 'After cur = cur.next on the last node, what is cur?', options: opts('None (nothing)', 'the head again', 'the last node again'), answer: 'None (nothing)', why: 'The last node\'s next is None, so cur becomes None and `while cur is not None` stops the loop.' },
+      });
+    }
+  });
+  f.push({ line: 1, say: 'cur is None, so the loop stops. We visited every node exactly once, in order.', views: [{ type: 'list', label: 'linked list', values, pointers: {} }, { type: 'text', text: `Printed: ${printed.join(' ')}` }] });
+  return f;
+}
+
 // ---------- the lesson ----------
 
-const STEPS = [
-    {
-      type: 'story',
-      title: 'An array is a row of lockers',
-      body: [
-        'Picture the lockers in your school corridor. They stand in one row, each has a number painted on it, and each holds one thing.',
-        'An **array** is exactly that: a row of boxes, each holding one value. The number on a box is its **index**.',
-        'One surprise: computers start counting at **0**. The first locker is locker 0, the second is locker 1.',
-      ],
-      views: [arr([7, 3, 9, 4], { label: 'nums = [7, 3, 9, 4]' })],
-      caption: 'The small numbers on top are the indexes. nums[0] is 7, nums[3] is 4.',
-      note: 'index = locker number',
-    },
-    {
-      type: 'quiz',
-      title: 'Find the locker',
-      views: [arr([7, 3, 9, 4], { label: 'nums' })],
-      ask: { q: 'nums = [7, 3, 9, 4]. What is nums[2]?', options: opts(9, 7, 3, 4), answer: '9', why: 'Counting from 0: index 0 is 7, index 1 is 3, index 2 is 9.', hint: 'Remember the first box is index 0, not 1.' },
-    },
-    {
-      type: 'explain',
-      title: 'A loop walks down the corridor',
-      body: [
-        'A **for loop** is you walking along the lockers and opening them one by one.',
-        '`i` is where you are standing: first `i = 0`, then `i = 1`, and so on until the last locker. `nums[i]` is what is inside the locker you are standing at.',
-        'Almost every array problem is "walk along the boxes and do something at each one".',
-      ],
-      code: ['for i in range(len(nums)):', '    print(nums[i])'],
-      views: [arr([7, 3, 9, 4], { label: 'nums', marks: { 0: 'current' }, pointers: { i: 0 } })],
-      caption: 'Right now i = 0, so nums[i] is 7. Next round, i becomes 1.',
-    },
-    {
-      type: 'dryrun',
-      title: 'Dry run: adding up every locker',
-      intro: 'Press **Next** to move one step at a time. The highlighted code line is the one running right now. Then type your own numbers and run it again.',
-      code: SUM_CODE,
-      simulate: simulateSum,
-      input: [7, 3, 9, 4],
-      inputLabel: 'Try your own numbers (up to 8, separated by spaces)',
-      parseInput: (t) => parseList(t),
-      formatInput: listText,
-    },
-    {
-      type: 'dryrun',
-      title: 'Dry run: the same row, twice',
-      intro: 'Your first problem asks for `nums` followed by `nums` again. If nums has `n` boxes, the copy of box `i` goes to box `i` **and** to box `i + n`.',
-      code: CONCAT_CODE,
-      simulate: simulateConcat,
-      input: [1, 2, 1],
-      inputLabel: 'Try your own numbers',
-      parseInput: (t) => parseList(t, { maxLen: 6 }),
-      formatInput: listText,
-    },
-    { type: 'practice', title: 'Concatenation of Array', slug: 'concatenation-of-array', body: 'Now write it yourself. Make a new array twice as long and fill both copies in one loop.', tip: 'In Python, `nums + nums` also works. Try the loop first so you understand it.' },
-    {
-      type: 'story',
-      title: 'A running sum is a piggy bank',
-      body: [
-        'Every day you drop some coins in a piggy bank. Every evening you write down how much is inside **in total**.',
-        'That list of totals is called a **running sum**: each number is "everything up to today".',
-        'The trick: you never recount from the start. Tonight\'s total is just yesterday\'s total plus today\'s coins.',
-      ],
-      views: [arr([3, 1, 2, 10, 1], { label: 'coins dropped each day' }), arr([3, 4, 6, 16, 17], { label: 'total each evening', marks: { 0: 'done', 1: 'done', 2: 'done', 3: 'done', 4: 'done' } })],
-      caption: 'Day 3: 6 coins were already inside, 10 more went in, so the total is 16.',
-      note: 'today = yesterday + new coins',
-    },
-    {
-      type: 'dryrun',
-      title: 'Dry run: running sum',
-      intro: 'Watch `total` grow. When it pauses, predict the next number before you look.',
-      code: RUNNING_CODE,
-      simulate: simulateRunning,
-      input: [3, 1, 2, 10, 1],
-      inputLabel: 'Try your own coins',
-      parseInput: (t) => parseList(t, { min: 0, max: 99 }),
-      formatInput: listText,
-    },
-    { type: 'practice', title: 'Running Sum of 1d Array', slug: 'running-sum-of-1d-array', body: 'Your turn. Keep a running total and append it after each number.' },
-    {
-      type: 'explain',
-      title: 'Loops can make decisions',
-      body: [
-        'Inside a loop you can ask questions with `if`. FizzBuzz is the classic: for each number, say "Fizz" if it divides by 3, "Buzz" if it divides by 5, "FizzBuzz" if it divides by both.',
-        '`i % 3 == 0` means "dividing i by 3 leaves nothing over".',
-        'The **order** of the checks matters. Check the most specific case (divisible by both, i.e. by 15) **first**.',
-      ],
-      code: ['for i in range(1, n + 1):', '    if i % 15 == 0: out.append("FizzBuzz")', '    elif i % 3 == 0: out.append("Fizz")', '    elif i % 5 == 0: out.append("Buzz")', '    else: out.append(str(i))'],
-    },
-    {
-      type: 'quiz',
-      title: 'Spot the bug',
-      intro: 'Someone wrote the checks in a different order:',
-      code: ['if i % 3 == 0: out.append("Fizz")', 'elif i % 5 == 0: out.append("Buzz")', 'elif i % 15 == 0: out.append("FizzBuzz")', 'else: out.append(str(i))'],
-      ask: { q: 'What does this code add for i = 15?', options: opts('Fizz', 'Buzz', 'FizzBuzz', '15'), answer: 'Fizz', why: '15 % 3 == 0 is true, so the first branch runs and the FizzBuzz line is never reached. That is why the % 15 check must come first.', hint: 'Go line by line: which condition is the first one that is true for 15?' },
-    },
-    { type: 'practice', title: 'Fizz Buzz', slug: 'fizz-buzz', body: 'Write FizzBuzz with the checks in the right order.' },
-    {
-      type: 'dryrun',
-      title: 'Dry run: a while loop',
-      intro: 'A `while` loop keeps going as long as its condition is true. Here: while the number is bigger than 0, halve it if it is even, otherwise subtract 1, and count the steps.',
-      code: STEPS_CODE,
-      simulate: (n) => simulateSteps(n),
-      input: 14,
-      inputLabel: 'Try your own starting number (0 to 500)',
-      parseInput: (t) => {
-        const n = Number(t.trim());
-        return Number.isInteger(n) && n >= 0 && n <= 500 ? { ok: true, value: n } : { ok: false, error: 'A whole number from 0 to 500.' };
-      },
-      formatInput: String,
-    },
-    { type: 'practice', title: 'Number of Steps to Reduce a Number to Zero', slug: 'number-of-steps-to-reduce-a-number-to-zero', body: 'Turn what you just watched into code.' },
-    {
-      type: 'story',
-      title: 'Rows of lockers: 2D arrays',
-      body: [
-        'Sometimes you have a table instead of a row, like a bank statement: each **row** is one customer and each **column** is one bank.',
-        '`accounts[i][j]` means "customer i, bank j". A customer\'s wealth is the sum of their row.',
-      ],
-      views: [{ type: 'grid', label: 'accounts (rows = customers, columns = banks)', rows: [[1, 5], [7, 3], [3, 5]], rowNotes: ['= 6', '= 10', '= 8'] }],
-      caption: 'Customer 1 has 7 + 3 = 10 in total.',
-    },
-    {
-      type: 'quiz',
-      title: 'Who is richest?',
-      views: [{ type: 'grid', rows: [[2, 8, 7], [7, 1, 3], [1, 9, 5]] }],
-      ask: { q: 'Which customer (row) has the most money in total?', options: opts('customer 0', 'customer 1', 'customer 2'), answer: 'customer 0', why: 'Row sums: 2 + 8 + 7 = 17, 7 + 1 + 3 = 11, 1 + 9 + 5 = 15. Customer 0 wins with 17.', hint: 'Add up each row first, then compare.' },
-    },
-    { type: 'practice', title: 'Richest Customer Wealth', slug: 'richest-customer-wealth', body: 'Loop over the rows, sum each one, and keep the biggest.' },
-    {
-      type: 'story',
-      title: 'Removing things without a new array',
-      body: [
-        'Imagine a line of numbered balls and you must take out every ball with a certain number, **without** a second line to put them in.',
-        'Use two helpers. **i** walks along and looks at every ball. **k** stands at the spot where the next good ball should go.',
-        'When i finds a good ball, it is copied to k and k steps forward. When i finds a bad ball, k simply waits.',
-      ],
-      views: [arr([3, 2, 2, 3], { label: 'remove every 3', marks: { 0: 'bad' }, pointers: { i: 0, k: 0 } })],
-      caption: 'i is on a 3 (bad), so k waits at box 0.',
-      note: 'i reads, k writes',
-    },
-    {
-      type: 'dryrun',
-      title: 'Dry run: i reads, k writes',
-      intro: 'Follow both arrows. Type your own balls like `0 1 2 2 3 0 4 2 | 2` (numbers, then `|` and the number to remove).',
-      code: REMOVE_CODE,
-      simulate: simulateRemove,
-      input: { nums: [0, 1, 2, 2, 3, 0, 4, 2], val: 2 },
-      inputLabel: 'Your input: numbers | value to remove',
-      parseInput: parseRemove,
-      formatInput: (v) => `${v.nums.join(' ')} | ${v.val}`,
-    },
-    { type: 'practice', title: 'Remove Element', slug: 'remove-element', body: 'Write the i and k loop yourself. Return k.' },
-    {
-      type: 'dryrun',
-      title: 'Dry run: merging from the back',
-      intro: 'Two sorted rows must become one, inside the first array, which has empty slots at the end. If you filled from the front you would overwrite numbers you still need, so we fill from the **back**: the biggest number goes last. Watch closely: this one is your **checkpoint** at the end of the lesson.',
-      code: MERGE_CODE,
-      simulate: simulateMerge,
-      input: null,
-    },
-    {
-      type: 'story',
-      title: 'A linked list is a treasure hunt',
-      body: [
-        'In a treasure hunt, each clue tells you where the next clue is. You can\'t jump straight to clue 4: you have to follow clue 1, then 2, then 3.',
-        'A **linked list** works the same way. Each node holds a value and an arrow (`next`) to the next node. The last arrow points to nothing (`null`).',
-      ],
-      views: [{ type: 'list', label: 'head → 1 → 2 → 3 → 4 → 5', values: [1, 2, 3, 4, 5], pointers: { head: 0 } }],
-      caption: 'No index numbers here: the only way in is the head.',
-      note: 'follow the arrows',
-    },
-    {
-      type: 'dryrun',
-      title: 'Dry run: finding the middle with two runners',
-      intro: 'Two runners start at the head. **slow** moves one clue at a time, **fast** moves two. When fast reaches the end, slow is exactly half way.',
-      code: MIDDLE_CODE,
-      simulate: simulateMiddle,
-      input: [1, 2, 3, 4, 5],
-      inputLabel: 'Try your own list',
-      parseInput: (t) => parseList(t, { min: 0, max: 99, minLen: 1, maxLen: 7 }),
-      formatInput: listText,
-    },
-    { type: 'practice', title: 'Middle of the Linked List', slug: 'middle-of-the-linked-list', body: 'Write the two runners yourself.', tip: 'With an even number of nodes, the problem wants the second middle. Run the dry run on 1 2 3 4 to see where slow ends.' },
-    {
-      type: 'story',
-      title: 'What you learned',
-      body: [
-        '- An array is a row of boxes; indexes start at **0**.',
-        '- A loop walks the boxes one by one; `i` is where you stand.',
-        '- Keep a running value (like a total) instead of recounting.',
-        '- Check the most specific `if` first.',
-        '- Two pointers can rewrite an array in place: one reads, one writes.',
-        '- A linked list is followed arrow by arrow; slow and fast runners find the middle.',
-      ],
-      views: [arr([7, 3, 9, 4], { marks: { 0: 'done', 1: 'done', 2: 'done', 3: 'done' } })],
-      note: 'concept 1 done!',
-    },
-  ];
+const P = (title, blocks) => ({ title, blocks });
 
-// Steps grouped into pages: each page is one complete idea (example, dry run, check, practice).
 export default {
   id: 'programming-basics',
   pages: [
-    { title: 'Arrays and loops', blocks: STEPS.slice(0, 4) },
-    { title: 'Copying a row', blocks: STEPS.slice(4, 6) },
-    { title: 'Running sum', blocks: STEPS.slice(6, 9) },
-    { title: 'Decisions in loops', blocks: STEPS.slice(9, 14) },
-    { title: 'Tables: 2D arrays', blocks: STEPS.slice(14, 17) },
-    { title: 'Changing an array in place', blocks: STEPS.slice(17, 21) },
-    { title: 'Linked lists', blocks: STEPS.slice(21) },
+    P('Variables: boxes with names', [
+      {
+        type: 'story',
+        title: 'A variable is a labelled box',
+        body: [
+          'Imagine a cardboard box with a name written on it, say **coins**. You can put a number in it, look at what is inside, or throw the old number away and put a new one in.',
+          'In code that box is a **variable**. `coins = 5` means: take the box called coins and put 5 inside. If the box did not exist yet, it is created.',
+          'A box holds **one** value at a time. Putting a new value in replaces the old one. It does not add to it.',
+        ],
+        views: [vars({ coins: 5, price: 4, name: '"Riya"' })],
+        caption: 'Three boxes: two hold numbers, one holds text (a string, written in quotes).',
+        note: 'variable = named box',
+      },
+      {
+        type: 'explain',
+        title: '`=` means "put into", not "is equal to"',
+        body: [
+          'In maths, `x = x + 1` is impossible. In code it is completely normal, because `=` is an **instruction**, not a statement of fact.',
+          'The computer always works out the **right side first** using the current values, then puts the result into the box on the **left**.',
+          'So `coins = coins + 3` means: look in coins (5), add 3 (8), put 8 back into coins.',
+        ],
+        code: ['coins = 5          # coins holds 5', 'coins = coins + 3  # right side: 5 + 3 = 8, store 8', 'coins += 3         # short way to write the same thing'],
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: watch the boxes change',
+        intro: 'Press **Next** to run one line at a time and watch every box. This is called a **dry run**: running code in your head (or on paper) to see exactly what it does.',
+        code: VARS_CODE,
+        simulate: simulateVariables,
+        input: null,
+      },
+      {
+        type: 'mistake',
+        title: 'Mixing up `=` and `==`',
+        body: [
+          '`=` **stores** a value. `==` **asks a question**: "are these two equal?" and answers True or False.',
+          'Inside an `if`, you almost always want `==`. Writing `=` there is a classic beginner bug (Python refuses to run it; in C++ it silently does the wrong thing).',
+        ],
+        wrong: ['if coins = 4:      # tries to STORE 4', '    print("rich")'],
+        right: ['if coins == 4:     # ASKS: is coins equal to 4?', '    print("rich")'],
+      },
+      {
+        type: 'quiz',
+        title: 'Quick check',
+        code: ['a = 3', 'b = a', 'a = 10'],
+        ask: { q: 'After these three lines, what is inside b?', options: opts(3, 10, 13, 'a'), answer: '3', why: '`b = a` copies the value 3 into b at that moment. Changing a afterwards does not reach back into b.', hint: 'Go line by line and write down both boxes after each line.' },
+      },
+    ]),
+    P('Arrays from zero', [
+      {
+        type: 'story',
+        title: 'An array is a row of lockers',
+        body: [
+          'One variable holds one value. But what if you need the marks of 40 students? Making 40 variables would be painful.',
+          'An **array** (called a **list** in Python) is a row of lockers, all under one name. Each locker holds one value, and each has a number painted on it: its **index**.',
+          'Computers count from **0**. The first locker is locker 0, the second is locker 1, and so on.',
+        ],
+        views: [arr([7, 3, 9, 4], { label: 'nums = [7, 3, 9, 4]' })],
+        caption: 'The small numbers above the boxes are the indexes.',
+        note: 'index = locker number',
+      },
+      {
+        type: 'explain',
+        title: 'Reading, writing and length',
+        body: [
+          '**Read** a locker with `nums[i]`: `nums[0]` is 7, `nums[2]` is 9.',
+          '**Write** into a locker with `nums[i] = value`: after `nums[1] = 8`, the array is [7, 8, 9, 4].',
+          '**Length** is how many lockers there are: `len(nums)` is 4 in Python (`nums.length` in Java and JavaScript, `nums.size()` in C++).',
+          'Because counting starts at 0, the **last index is always length - 1**. For 4 lockers that is 3.',
+        ],
+        code: ['nums = [7, 3, 9, 4]', 'print(nums[0])      # 7', 'nums[1] = 8         # nums is now [7, 8, 9, 4]', 'print(len(nums))    # 4', 'print(nums[len(nums) - 1])  # 4, the last one'],
+        views: [arr([7, 8, 9, 4], { label: 'after nums[1] = 8', marks: { 1: 'new' } })],
+      },
+      {
+        type: 'dryrun',
+        title: 'Try it: open any locker',
+        intro: 'Type an index and press **Run it**. Try 0, then 3, then 4. What happens at 4?',
+        code: INDEX_CODE,
+        simulate: simulateIndex,
+        input: 2,
+        inputLabel: 'Which index do you want to read? (0 to 9)',
+        parseInput: (t) => {
+          const n = Number(t.trim());
+          return Number.isInteger(n) && n >= 0 && n <= 9 ? { ok: true, value: n } : { ok: false, error: 'A whole number from 0 to 9.' };
+        },
+        formatInput: String,
+      },
+      {
+        type: 'mistake',
+        title: 'Index out of range',
+        body: [
+          'The most common array error in every language: asking for a locker that does not exist.',
+          'With 4 boxes, valid indexes are 0, 1, 2, 3. Asking for `nums[4]` crashes, because counting started at 0, so there is no fifth box.',
+          'Whenever you write `nums[something]`, ask yourself: can `something` ever be equal to `len(nums)`? If yes, it will crash.',
+        ],
+        wrong: ['last = nums[len(nums)]       # index 4: crash'],
+        right: ['last = nums[len(nums) - 1]   # index 3: the last box'],
+      },
+      {
+        type: 'quiz',
+        title: 'Quick check',
+        views: [arr([5, 8, 1, 6, 2], { label: 'scores' })],
+        ask: { q: 'scores has 5 items. What is the biggest index you can use?', options: opts(4, 5, 6, 0), answer: '4', why: 'Indexes go 0, 1, 2, 3, 4. The last one is length - 1 = 5 - 1 = 4.' },
+      },
+    ]),
+    P('Loops: doing something again and again', [
+      {
+        type: 'story',
+        title: 'A loop walks down the corridor',
+        body: [
+          'Your teacher asks you to put a sticker on every locker. You do not think about each one separately: you walk along the row and repeat the same action at each locker. That is a **loop**.',
+          'A **for loop** repeats once for every value in a sequence. A **while loop** repeats as long as a condition stays True.',
+          'Almost every array problem is "walk along the boxes and do something at each one".',
+        ],
+        code: ['for i in range(len(nums)):', '    print(nums[i])'],
+        views: [arr([7, 3, 9, 4], { label: 'nums', marks: { 0: 'current' }, pointers: { i: 0 } })],
+        caption: 'i is where you are standing. Each round of the loop, i moves one box to the right.',
+      },
+      {
+        type: 'dryrun',
+        title: 'What does range really give you?',
+        intro: '`range(start, end)` produces numbers from start up to **but not including** end. This single rule causes most loop bugs, so play with it: try `0 4`, then `1 4`, then `3 3`.',
+        code: RANGE_CODE,
+        simulate: simulateRange,
+        input: { start: 0, end: 4 },
+        inputLabel: 'start and end (like: 0 4)',
+        parseInput: parseRange,
+        formatInput: (v) => `${v.start} ${v.end}`,
+      },
+      {
+        type: 'explain',
+        title: 'Why range(len(nums)) is exactly right',
+        body: [
+          '`range(len(nums))` is short for `range(0, len(nums))`. For 4 boxes it gives 0, 1, 2, 3: exactly the valid indexes, never 4.',
+          'In Java and C++ the same loop is written `for (int i = 0; i < n; i++)`. Notice the **`<`**, not `<=`: that is the "but not including" rule.',
+        ],
+        code: ['for i in range(len(nums)):        # Python', '', 'for (int i = 0; i < n; i++)       // Java / C++', '', 'for (let i = 0; i < n; i++)       // JavaScript'],
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: adding up every locker',
+        intro: 'A **running total**: start at 0 and add each box as you walk. Watch `total` grow, and predict the next value when it pauses. Then try your own numbers.',
+        code: SUM_CODE,
+        simulate: simulateSum,
+        input: [7, 3, 9, 4],
+        inputLabel: 'Try your own numbers (up to 8, separated by spaces)',
+        parseInput: (t) => parseList(t),
+        formatInput: listText,
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: a while loop',
+        intro: 'A `while` loop does not know in advance how many rounds it needs. It keeps going **while** its condition is True. Here: while num is bigger than 0, halve it if it is even, otherwise subtract 1.',
+        code: STEPS_CODE,
+        simulate: (n) => simulateSteps(n),
+        input: 14,
+        inputLabel: 'Starting number (0 to 500)',
+        parseInput: (t) => {
+          const n = Number(t.trim());
+          return Number.isInteger(n) && n >= 0 && n <= 500 ? { ok: true, value: n } : { ok: false, error: 'A whole number from 0 to 500.' };
+        },
+        formatInput: String,
+      },
+      {
+        type: 'mistake',
+        title: 'Off-by-one and endless loops',
+        body: [
+          '**Off-by-one:** looping one time too many (crash) or one too few (missed the last box). Using `<=` instead of `<` is the usual cause.',
+          '**Endless while loop:** if nothing inside the loop ever makes the condition False, it runs forever. Always check that something changes every round.',
+          '**How to dry run on paper:** make a small table with one column per variable and one row per round, and fill it in. It catches both bugs.',
+        ],
+        wrong: ['for (int i = 0; i <= n; i++)   // runs with i = n: crash', '', 'while num > 0:', '    print(num)                  # num never changes: forever'],
+        right: ['for (int i = 0; i < n; i++)', '', 'while num > 0:', '    num = num - 1'],
+      },
+      {
+        type: 'quiz',
+        title: 'Quick check',
+        code: ['count = 0', 'for i in range(2, 7):', '    count = count + 1'],
+        ask: { q: 'What is count at the end?', options: opts(5, 6, 7, 4), answer: '5', why: 'range(2, 7) gives 2, 3, 4, 5, 6: five values. The number of rounds is end - start = 7 - 2 = 5.', hint: 'List the values of i: start at 2 and stop before 7.' },
+      },
+    ]),
+    P('Conditions: making decisions', [
+      {
+        type: 'story',
+        title: 'If it rains, take an umbrella',
+        body: [
+          'Every day you decide: **if** it is raining, take an umbrella, **else** take sunglasses. Code makes decisions the same way.',
+          '`if condition:` runs its indented lines only when the condition is True. `elif` ("else if") checks another condition when the first was False. `else` runs when nothing above was True.',
+          'Only **one** branch of an if / elif / else chain ever runs: the first one whose condition is True.',
+        ],
+        code: ['if marks >= 90:', '    grade = "A"', 'elif marks >= 60:', '    grade = "B"', 'else:', '    grade = "C"'],
+        caption: 'marks = 75: the first check is False, the second is True, so grade = "B" and the rest is skipped.',
+      },
+      {
+        type: 'explain',
+        title: 'The % operator: sharing sweets',
+        body: [
+          'You have 14 sweets and share them equally between 3 friends. Each gets 4 (that is `14 // 3`), and **2 are left over**. That leftover is `14 % 3`.',
+          '`%` (called modulo) gives the **remainder**. If the remainder is 0, the number divides exactly.',
+          'So `x % 2 == 0` means "x is even", and `x % 3 == 0` means "x is divisible by 3". You will use these all the time.',
+        ],
+        code: ['14 // 3   # 4  (how many each friend gets)', '14 % 3    # 2  (left over)', '10 % 2    # 0  -> 10 is even', '7 % 2     # 1  -> 7 is odd'],
+        note: '% = what is left over',
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: counting the even numbers',
+        intro: 'A loop and an `if` together: walk the array and count only the boxes that pass the test. Try your own numbers.',
+        code: EVENS_CODE,
+        simulate: simulateEvens,
+        input: [4, 7, 10, 3, 8],
+        inputLabel: 'Your numbers',
+        parseInput: (t) => parseList(t, { min: 0, max: 99 }),
+        formatInput: listText,
+      },
+      {
+        type: 'mistake',
+        title: 'The order of the checks matters',
+        body: [
+          'Since only the **first** True branch runs, a general check placed first can hide a more specific one below it.',
+          'FizzBuzz is the classic: numbers divisible by 15 are also divisible by 3, so if you check 3 first, the FizzBuzz branch is never reached.',
+          'Rule: put the **most specific** condition first.',
+        ],
+        wrong: ['if i % 3 == 0: print("Fizz")', 'elif i % 15 == 0: print("FizzBuzz")   # never reached'],
+        right: ['if i % 15 == 0: print("FizzBuzz")', 'elif i % 3 == 0: print("Fizz")'],
+      },
+      {
+        type: 'quiz',
+        title: 'Quick check',
+        code: ['x = 12', 'if x % 4 == 0:', '    print("A")', 'elif x % 6 == 0:', '    print("B")', 'else:', '    print("C")'],
+        ask: { q: 'What does this print?', options: opts('A', 'B', 'A and B', 'C'), answer: 'A', why: '12 % 4 == 0 is True, so "A" is printed and the rest of the chain is skipped, even though 12 is also divisible by 6.' },
+      },
+    ]),
+    P('Array patterns you will use everywhere', [
+      {
+        type: 'story',
+        title: 'Pattern 1: the running total (a piggy bank)',
+        body: [
+          'Every day you drop coins in a piggy bank and every evening you write down the total inside.',
+          'You never recount from the start: tonight\'s total is yesterday\'s total plus today\'s coins. Keeping a value that you update as you walk is the **running total** pattern.',
+        ],
+        views: [arr([3, 1, 2, 10, 1], { label: 'coins each day' }), arr([3, 4, 6, 16, 17], { label: 'total each evening', marks: { 0: 'done', 1: 'done', 2: 'done', 3: 'done', 4: 'done' } })],
+        note: 'today = yesterday + new',
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: running sum',
+        intro: '`out.append(x)` adds x as a new box at the end of the list `out`. Watch `out` grow box by box.',
+        code: RUNNING_CODE,
+        simulate: simulateRunning,
+        input: [3, 1, 2, 10, 1],
+        inputLabel: 'Try your own coins',
+        parseInput: (t) => parseList(t, { min: 0, max: 99 }),
+        formatInput: listText,
+      },
+      {
+        type: 'dryrun',
+        title: 'Pattern 2: building a new array',
+        intro: 'Sometimes the answer is a brand-new array. Here we make one twice as long and copy every box into two places: box `i` and box `i + n`.',
+        code: CONCAT_CODE,
+        simulate: simulateConcat,
+        input: [1, 2, 1],
+        inputLabel: 'Try your own numbers',
+        parseInput: (t) => parseList(t, { maxLen: 6 }),
+        formatInput: listText,
+      },
+      {
+        type: 'story',
+        title: 'Pattern 3: changing an array in place (i reads, k writes)',
+        body: [
+          'A line of numbered balls; take out every ball with a certain number, **without** a second line to put them in.',
+          'Use two helpers. **i** walks along and looks at every ball. **k** stands where the next good ball should go. Good ball: copy it to k, move k forward. Bad ball: k waits.',
+          'This "read pointer + write pointer" idea is the start of the **two pointers** technique you will meet again and again.',
+        ],
+        views: [arr([3, 2, 2, 3], { label: 'remove every 3', marks: { 0: 'bad' }, pointers: { i: 0, k: 0 } })],
+        note: 'i reads, k writes',
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: i reads, k writes',
+        intro: 'Follow both arrows. Type your own balls like `0 1 2 2 3 0 4 2 | 2` (numbers, then `|` and the number to remove).',
+        code: REMOVE_CODE,
+        simulate: simulateRemove,
+        input: { nums: [0, 1, 2, 2, 3, 0, 4, 2], val: 2 },
+        inputLabel: 'Your input: numbers | value to remove',
+        parseInput: parseRemove,
+        formatInput: (v) => `${v.nums.join(' ')} | ${v.val}`,
+      },
+      {
+        type: 'dryrun',
+        title: 'Pattern 4: filling from the back',
+        intro: 'Two sorted rows must become one inside the first array, which has empty slots at the end. Filling from the front would overwrite numbers you still need, so fill from the **back**: the biggest number goes last. Watch closely: this is your **checkpoint** at the end.',
+        code: MERGE_CODE,
+        simulate: simulateMerge,
+        input: null,
+      },
+    ]),
+    P('Tables: 2D arrays', [
+      {
+        type: 'story',
+        title: 'A table of lockers',
+        body: [
+          'A cinema hall has rows of seats; each seat is found by **row** and **seat number**. A 2D array is the same: an array whose items are themselves arrays (rows).',
+          '`grid[r][c]` means: first pick row `r`, then column `c` inside that row. Both count from 0.',
+          '`len(grid)` is the number of rows; `len(grid[r])` is the number of columns in row r.',
+        ],
+        views: [{ type: 'grid', label: 'grid (3 rows, 2 columns)', rows: [[1, 5], [7, 3], [3, 5]], marks: { '1,0': 'current' } }],
+        caption: 'The highlighted cell is grid[1][0] = 7: row 1, column 0.',
+        note: 'grid[row][column]',
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: a loop inside a loop',
+        intro: 'To visit every cell you need two loops: the **outer** loop picks a row, and for each row the **inner** loop walks its columns. The inner loop runs completely, every time the outer loop takes one step.',
+        code: ROWS_CODE,
+        simulate: simulateRows,
+        input: null,
+      },
+      {
+        type: 'quiz',
+        title: 'Quick check',
+        views: [{ type: 'grid', rows: [[2, 8, 7], [7, 1, 3], [1, 9, 5]] }],
+        ask: { q: 'If each row is one customer and each column one bank, which customer has the most money in total?', options: opts('customer 0', 'customer 1', 'customer 2'), answer: 'customer 0', why: 'Row sums: 2 + 8 + 7 = 17, 7 + 1 + 3 = 11, 1 + 9 + 5 = 15. Customer 0 has 17.', hint: 'Add up each row first, then compare the three totals.' },
+      },
+    ]),
+    P('Linked lists: a treasure hunt', [
+      {
+        type: 'story',
+        title: 'Each clue points to the next',
+        body: [
+          'In a treasure hunt, each clue tells you where the next clue is. You cannot jump to clue 4; you must follow 1, then 2, then 3.',
+          'A **linked list** is a chain of **nodes**. Each node holds a value (`val`) and an arrow (`next`) to the next node. The first node is the **head**. The last node\'s next points to nothing: `None` (null in Java/C++/JS).',
+        ],
+        views: [{ type: 'list', label: 'head -> 1 -> 2 -> 3 -> 4 -> 5 -> None', values: [1, 2, 3, 4, 5], pointers: { head: 0 } }],
+        note: 'follow the arrows',
+      },
+      {
+        type: 'explain',
+        title: 'Linked list vs array',
+        body: [
+          '**Array:** boxes sit side by side, so `nums[3]` jumps straight to box 3. Inserting in the middle means shifting everything after it.',
+          '**Linked list:** nodes can live anywhere in memory and are joined by arrows. To reach the 4th node you must walk from the head. But inserting a node only means changing two arrows.',
+          'You only ever hold the **head**. Lose it and you lose the whole list.',
+        ],
+        code: ['class ListNode:', '    def __init__(self, val=0, next=None):', '        self.val = val      # the value in this node', '        self.next = next    # arrow to the next node (or None)'],
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: walking a linked list',
+        intro: 'This loop is the foundation of every linked-list problem: start a finger (`cur`) at the head and move it with `cur = cur.next` until it falls off the end.',
+        code: WALK_CODE,
+        simulate: simulateWalk,
+        input: [1, 2, 3, 4],
+        inputLabel: 'Try your own list',
+        parseInput: (t) => parseList(t, { min: 0, max: 99, maxLen: 7 }),
+        formatInput: listText,
+      },
+      {
+        type: 'dryrun',
+        title: 'Dry run: two runners find the middle',
+        intro: 'There are no indexes, so how do you find the middle? Send two runners: **slow** moves 1 node at a time, **fast** moves 2. When fast reaches the end, slow has covered half the distance.',
+        code: MIDDLE_CODE,
+        simulate: simulateMiddle,
+        input: [1, 2, 3, 4, 5],
+        inputLabel: 'Try your own list',
+        parseInput: (t) => parseList(t, { min: 0, max: 99, maxLen: 7 }),
+        formatInput: listText,
+      },
+      {
+        type: 'mistake',
+        title: 'Using cur.next when cur is None',
+        body: [
+          'If `cur` is None (you walked off the end), asking for `cur.next` crashes ("NoneType has no attribute next", or a NullPointerException in Java).',
+          'Before using `cur.next` or `fast.next.next`, make sure the node you are standing on is not None. That is why the middle-finding loop checks `fast and fast.next`.',
+        ],
+        wrong: ['while fast.next:            # crashes if fast is None', '    fast = fast.next.next'],
+        right: ['while fast and fast.next:   # check before you step', '    fast = fast.next.next'],
+      },
+    ]),
+    P('Practice: use what you learned', [
+      {
+        type: 'story',
+        title: 'What you learned',
+        body: [
+          '- A **variable** is a named box; `=` puts a value into it, `==` asks a question.',
+          '- An **array** is a row of boxes; indexes run from 0 to length - 1.',
+          '- **Loops** repeat work; `range(a, b)` stops before b; a while loop must change something each round.',
+          '- **Conditions** choose one branch; `%` gives the remainder; most specific check first.',
+          '- **Patterns:** running total, building a new array, i reads / k writes, filling from the back.',
+          '- **2D arrays** are rows of arrays: `grid[r][c]`, a loop inside a loop.',
+          '- A **linked list** is followed arrow by arrow from the head; slow/fast runners find the middle.',
+        ],
+        views: [arr([7, 3, 9, 4], { marks: { 0: 'done', 1: 'done', 2: 'done', 3: 'done' } })],
+        note: 'you know the basics now!',
+      },
+      {
+        type: 'practiceList',
+        title: 'Now solve these',
+        body: 'Each problem uses ideas from this lesson. Do them in order; if you get stuck, go back to the part named under it and replay its dry run.',
+        items: [
+          { slug: 'concatenation-of-array', title: 'Concatenation of Array', uses: 'arrays, loops, building a new array' },
+          { slug: 'running-sum-of-1d-array', title: 'Running Sum of 1d Array', uses: 'the running total pattern' },
+          { slug: 'fizz-buzz', title: 'Fizz Buzz', uses: 'loops, %, the order of conditions' },
+          { slug: 'number-of-steps-to-reduce-a-number-to-zero', title: 'Number of Steps to Reduce a Number to Zero', uses: 'while loops, % for even/odd' },
+          { slug: 'richest-customer-wealth', title: 'Richest Customer Wealth', uses: '2D arrays, a loop inside a loop' },
+          { slug: 'remove-element', title: 'Remove Element', uses: 'i reads, k writes' },
+          { slug: 'middle-of-the-linked-list', title: 'Middle of the Linked List', uses: 'walking a linked list, slow/fast runners' },
+        ],
+      },
+    ]),
   ],
 };

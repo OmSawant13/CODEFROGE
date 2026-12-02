@@ -16,7 +16,7 @@ import FormattedText from '../common/FormattedText';
  * Progress is remembered per lesson in this browser.
  */
 
-const KIND_LABEL = { story: 'Real-life example', explain: 'The idea', dryrun: 'Dry run', quiz: 'Quick check', practice: 'Practice', checkpoint: 'Checkpoint' };
+const KIND_LABEL = { story: 'Real-life example', explain: 'The idea', mistake: 'Common mistake', dryrun: 'Dry run', quiz: 'Quick check', practice: 'Practice', practiceList: 'Practice', checkpoint: 'Checkpoint' };
 
 function readSaved(key) {
   try {
@@ -29,7 +29,7 @@ function readSaved(key) {
 function CheckpointBody({ checkpoint, returnTo }) {
   const { problem, passed } = checkpoint;
   return (
-    <div className="grid max-w-3xl gap-5">
+    <div className="grid max-w-3xl grid-cols-1 gap-5">
       <p className="text-[17px] leading-8">
         Time to prove it. Solve this problem <b>on your own</b>, with no dry run this time. When it is
         Accepted, the next concept unlocks.
@@ -59,17 +59,55 @@ function CheckpointBody({ checkpoint, returnTo }) {
   );
 }
 
-function StepBody({ step, solved, onQuizDone }) {
-  if (step.type === 'story' || step.type === 'explain') {
+function StepBody({ step, solved, solvedSet, onQuizDone }) {
+  if (step.type === 'practiceList') {
     return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="grid gap-4">
+      <div className="grid max-w-4xl gap-4">
+        {step.body && <FormattedText text={step.body} className="text-[17px] leading-8" />}
+        <div className="overflow-hidden rounded-2xl border border-border-subtle">
+          {step.items.map((item) => {
+            const done = solvedSet.has(item.slug);
+            return (
+              <div key={item.slug} className="grid gap-3 border-b border-border-subtle px-5 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-semibold">
+                    {done && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />}
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-sm text-content-muted">Uses: {item.uses}</p>
+                </div>
+                <Link to={`/problems/${item.slug}`} className={done ? 'cf-btn-secondary h-10' : 'cf-btn-primary h-10'}>
+                  {done ? 'Open again' : 'Solve it'} <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+  if (step.type === 'story' || step.type === 'explain' || step.type === 'mistake') {
+    return (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           {step.body.map((p) => (
             <FormattedText key={p} text={p} className="text-[17px] leading-8 text-content-primary" />
           ))}
           {step.note && <PenNote rotate={-2}>{step.note}</PenNote>}
         </div>
-        <div className="grid gap-4 rounded-2xl border border-border-subtle bg-surface-secondary p-5">
+        <div className={`grid min-w-0 grid-cols-1 gap-4 rounded-2xl border p-5 ${step.type === 'mistake' ? 'border-red-500/30 bg-red-500/5' : 'border-border-subtle bg-surface-secondary'}`}>
+          {step.wrong && (
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-red-600 dark:text-red-400">✗ Wrong</p>
+              <CodeView lines={step.wrong} />
+            </div>
+          )}
+          {step.right && (
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-success">✓ Right</p>
+              <CodeView lines={step.right} />
+            </div>
+          )}
           {step.code && <CodeView lines={step.code} />}
           {step.views && <ViewStack views={step.views} />}
           {step.caption && <p className="text-sm text-content-muted">{step.caption}</p>}
@@ -79,7 +117,7 @@ function StepBody({ step, solved, onQuizDone }) {
   }
   if (step.type === 'dryrun') {
     return (
-      <div className="grid gap-5">
+      <div className="grid grid-cols-1 gap-5">
         {step.intro && <FormattedText text={step.intro} className="max-w-3xl text-[17px] leading-8" />}
         <DryRun code={step.code} simulate={step.simulate} input={step.input} inputLabel={step.inputLabel} parseInput={step.parseInput} formatInput={step.formatInput} />
       </div>
@@ -87,7 +125,7 @@ function StepBody({ step, solved, onQuizDone }) {
   }
   if (step.type === 'quiz') {
     return (
-      <div className="grid max-w-3xl gap-4">
+      <div className="grid max-w-3xl grid-cols-1 gap-4">
         {step.intro && <FormattedText text={step.intro} className="text-[17px] leading-8" />}
         {step.code && <CodeView lines={step.code} />}
         {step.views && (
@@ -101,7 +139,7 @@ function StepBody({ step, solved, onQuizDone }) {
   }
   if (step.type === 'practice') {
     return (
-      <div className="grid max-w-3xl gap-5">
+      <div className="grid max-w-3xl grid-cols-1 gap-5">
         <FormattedText text={step.body} className="text-[17px] leading-8" />
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-secondary p-6">
           <div>
@@ -172,13 +210,13 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
             <CheckpointBody checkpoint={checkpoint} returnTo={returnTo} />
           </div>
         ) : (
-          <div className="mt-6 grid gap-12">
+          <div className="mt-6 grid grid-cols-1 gap-12">
             {page.blocks.map((block, k) => (
-              <section key={k} className={k > 0 ? 'border-t border-border-subtle pt-10' : ''}>
+              <section key={k} className={`min-w-0 ${k > 0 ? "border-t border-border-subtle pt-10" : ""}`}>
                 <p className="text-sm font-medium text-accent">{KIND_LABEL[block.type]}</p>
                 <h3 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{block.title}</h3>
                 <div className="mt-5">
-                  <StepBody step={block} solved={solvedSlugs.has(block.slug)} onQuizDone={() => setQuizOk((q) => ({ ...q, [`${at}-${k}`]: true }))} />
+                  <StepBody step={block} solved={solvedSlugs.has(block.slug)} solvedSet={solvedSlugs} onQuizDone={() => setQuizOk((q) => ({ ...q, [`${at}-${k}`]: true }))} />
                 </div>
               </section>
             ))}
