@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Lock } from 'lucide-react';
 import { sprintApi } from '../api/sprintApi';
 import { PenNote } from '../components/brand/Notebook';
 import { DifficultyBadge, ProblemStatusIcon } from '../components/common/Badges';
@@ -50,6 +50,40 @@ export default function ConceptLessonPage() {
   const firstUp = concept.problems.find((p) => !p.solved) || concept.problems[0];
   const nextConcept = sprint.concepts[index + 1];
   const lesson = LESSONS[concept.id];
+  const previous = sprint.concepts[index - 1];
+  const returnTo = `/sprint/${sprint.id}/learn/${concept.id}`;
+
+  if (!concept.unlocked) {
+    return (
+      <div className="cf-fade-up mx-auto max-w-2xl px-4 py-20 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-border-strong">
+          <Lock className="h-6 w-6 text-content-muted" />
+        </span>
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight">{concept.name} is locked</h1>
+        {isAuthenticated ? (
+          <>
+            <p className="mt-3 text-content-secondary">
+              Finish <b>{previous.name}</b> first: solve its checkpoint question
+              {previous.checkpoint ? <> <b>{previous.checkpoint.title}</b></> : null} to unlock this concept.
+            </p>
+            <Link to={`/sprint/${sprint.id}/learn/${previous.id}`} className="cf-btn-primary mt-8">
+              Go to {previous.name} <ArrowRight className="h-4 w-4" />
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="mt-3 text-content-secondary">
+              Concepts unlock one by one as you solve each checkpoint, so we need an account to remember your progress.
+            </p>
+            <div className="mt-8 flex justify-center gap-3">
+              <Link to="/register" className="cf-btn-primary">Create free account</Link>
+              <Link to="/login" className="cf-btn-secondary">Sign in</Link>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (lesson) {
     return (
@@ -68,6 +102,8 @@ export default function ConceptLessonPage() {
           solvedSlugs={new Set(concept.problems.filter((p) => p.solved).map((p) => p.slug))}
           nextHref={nextConcept ? `/sprint/${sprint.id}/learn/${nextConcept.id}` : `/sprint/${sprint.id}`}
           nextLabel={nextConcept ? `Next concept: ${nextConcept.name}` : `Back to ${sprint.label}`}
+          checkpoint={concept.checkpoint ? { problem: concept.checkpoint, passed: concept.passed } : null}
+          returnTo={returnTo}
         />
       </div>
     );
@@ -112,6 +148,18 @@ export default function ConceptLessonPage() {
         </div>
       )}
 
+      {concept.checkpoint && (
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${concept.passed ? 'border-success/40 bg-success-muted' : 'border-accent/40'}`}>
+          <div>
+            <p className="text-sm text-content-muted">{concept.passed ? 'Checkpoint passed' : 'Checkpoint: solve this to unlock the next concept'}</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight">{concept.checkpoint.title}</p>
+          </div>
+          <Link to={`/problems/${concept.checkpoint.slug}?returnTo=${encodeURIComponent(returnTo)}`} className="cf-btn-secondary h-11 px-5">
+            {concept.passed ? 'Open again' : 'Solve it'} <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
+
       <h2 className="mt-12 text-lg font-semibold tracking-tight">All problems for this concept</h2>
       <div className="mt-4 overflow-hidden rounded-xl border border-border-subtle">
         {concept.problems.map((p) => (
@@ -130,9 +178,15 @@ export default function ConceptLessonPage() {
 
       {nextConcept && (
         <div className="mt-10 flex justify-end">
-          <Link to={`/sprint/${sprint.id}/learn/${nextConcept.id}`} className="cf-btn-secondary">
-            Next concept: {nextConcept.name} <ArrowRight className="h-4 w-4" />
-          </Link>
+          {concept.passed ? (
+            <Link to={`/sprint/${sprint.id}/learn/${nextConcept.id}`} className="cf-btn-secondary">
+              Next concept: {nextConcept.name} <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-2 text-sm text-content-muted">
+              <Lock className="h-4 w-4" /> Solve the checkpoint to unlock {nextConcept.name}
+            </span>
+          )}
         </div>
       )}
     </div>

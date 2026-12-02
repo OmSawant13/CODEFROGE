@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, ChevronLeft } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronLeft, Lock } from 'lucide-react';
 import DryRun, { Question } from './DryRun';
 import { CodeView, ViewStack } from './Visuals';
 import { PenNote } from '../brand/Notebook';
@@ -16,7 +16,7 @@ import FormattedText from '../common/FormattedText';
  * Progress is remembered per lesson in this browser.
  */
 
-const KIND_LABEL = { story: 'Real-life example', explain: 'The idea', dryrun: 'Dry run', quiz: 'Quick check', practice: 'Practice' };
+const KIND_LABEL = { story: 'Real-life example', explain: 'The idea', dryrun: 'Dry run', quiz: 'Quick check', practice: 'Practice', checkpoint: 'Checkpoint' };
 
 function readSaved(key) {
   try {
@@ -24,6 +24,39 @@ function readSaved(key) {
   } catch {
     return 0;
   }
+}
+
+function CheckpointBody({ checkpoint, returnTo }) {
+  const { problem, passed } = checkpoint;
+  return (
+    <div className="grid max-w-3xl gap-5">
+      <p className="text-[17px] leading-8">
+        Time to prove it. Solve this problem <b>on your own</b>, with no dry run this time. When it is
+        Accepted, the next concept unlocks.
+      </p>
+      <div
+        className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${
+          passed ? 'border-success/40 bg-success-muted' : 'border-accent/40 bg-surface-secondary'
+        }`}
+      >
+        <div>
+          <p className="text-sm text-content-muted">{passed ? 'Checkpoint passed' : 'Checkpoint question'}</p>
+          <p className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight">
+            {passed && <CheckCircle2 className="rl-pop h-6 w-6 text-success" />}
+            {problem.title}
+          </p>
+        </div>
+        <Link to={`/problems/${problem.slug}?returnTo=${encodeURIComponent(returnTo)}`} className="cf-btn-primary h-11 px-5">
+          {passed ? 'Open again' : 'Solve it'} <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+      {passed ? (
+        <PenNote rotate={-2}>nice! next concept unlocked</PenNote>
+      ) : (
+        <p className="text-sm text-content-muted">Stuck? Go back through the dry runs; everything you need is in this lesson.</p>
+      )}
+    </div>
+  );
 }
 
 function StepBody({ step, solved, onQuizDone }) {
@@ -89,11 +122,16 @@ function StepBody({ step, solved, onQuizDone }) {
   return null;
 }
 
-export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref, nextLabel }) {
-  const [at, setAt] = useState(() => Math.min(readSaved(storageKey), lesson.steps.length - 1));
+export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref, nextLabel, checkpoint, returnTo }) {
+  // Every lesson ends with the concept's checkpoint question, which gates the next concept.
+  const steps = checkpoint
+    ? [...lesson.steps, { type: 'checkpoint', title: `Checkpoint: ${checkpoint.problem.title}` }]
+    : lesson.steps;
+  const [at, setAt] = useState(() => Math.min(readSaved(storageKey), steps.length - 1));
   const [quizOk, setQuizOk] = useState({});
-  const step = lesson.steps[at];
-  const isLast = at === lesson.steps.length - 1;
+  const step = steps[at];
+  const isLast = at === steps.length - 1;
+  const finishLocked = Boolean(checkpoint) && !checkpoint.passed;
   const locked = step.type === 'quiz' && !quizOk[at];
 
   useEffect(() => {
@@ -108,8 +146,8 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
   return (
     <div>
       {/* progress */}
-      <div className="flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={lesson.steps.length} aria-valuenow={at + 1}>
-        {lesson.steps.map((s, k) => (
+      <div className="flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1}>
+        {steps.map((s, k) => (
           <button
             key={k}
             type="button"
@@ -122,11 +160,15 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
 
       <div key={at} className="cf-fade-up mt-8">
         <p className="text-sm text-content-muted">
-          Step {at + 1} of {lesson.steps.length} · <span className="text-accent">{KIND_LABEL[step.type]}</span>
+          Step {at + 1} of {steps.length} · <span className="text-accent">{KIND_LABEL[step.type]}</span>
         </p>
         <h2 className="mt-2 text-[clamp(26px,3.4vw,36px)] font-semibold leading-tight tracking-tight">{step.title}</h2>
         <div className="mt-6">
-          <StepBody step={step} solved={solvedSlugs.has(step.slug)} onQuizDone={() => setQuizOk((q) => ({ ...q, [at]: true }))} />
+          {step.type === 'checkpoint' ? (
+            <CheckpointBody checkpoint={checkpoint} returnTo={returnTo} />
+          ) : (
+            <StepBody step={step} solved={solvedSlugs.has(step.slug)} onQuizDone={() => setQuizOk((q) => ({ ...q, [at]: true }))} />
+          )}
         </div>
       </div>
 
@@ -136,7 +178,11 @@ export default function LessonPlayer({ lesson, storageKey, solvedSlugs, nextHref
         </button>
         {locked && <span className="hidden text-sm text-content-muted sm:inline">Answer the question to continue</span>}
         {isLast ? (
-          nextHref ? (
+          finishLocked ? (
+            <span className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2 text-sm text-content-muted">
+              <Lock className="h-4 w-4" /> Solve the checkpoint to unlock the next concept
+            </span>
+          ) : nextHref ? (
             <Link to={nextHref} className="cf-btn-primary">
               {nextLabel} <ArrowRight className="h-4 w-4" />
             </Link>

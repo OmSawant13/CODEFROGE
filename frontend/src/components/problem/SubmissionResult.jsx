@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 /*
  * The moment after pressing Submit.
@@ -160,7 +161,7 @@ function Stat({ label, value, unit, beats }) {
   );
 }
 
-export default function SubmissionResult({ phase, progress, submission, firstSolvePoints }) {
+export default function SubmissionResult({ phase, progress, submission, firstSolvePoints, returnTo }) {
   const total = progress?.total || submission?.totalTestCases || 0;
   const verdicts = progress?.verdicts || [];
 
@@ -236,6 +237,12 @@ export default function SubmissionResult({ phase, progress, submission, firstSol
         <div className="relative mt-4 grid gap-3 sm:grid-cols-2">
           <Stat label="Runtime" value={submission.executionTime || 0} unit="ms" beats={submission.stats?.runtimeBeats} />
           <Stat label="Memory" value={(submission.memoryUsed || 0) / 1024} unit="MB" beats={submission.stats?.memoryBeats} />
+        </div>
+      )}
+      {ok && returnTo && (
+        <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/40 bg-surface p-4">
+          <span className="font-medium text-success">Checkpoint passed! The next concept is unlocked.</span>
+          <Link to={returnTo} className="cf-btn-primary h-10">Back to the lesson →</Link>
         </div>
       )}
       {ok && submission.stats && (

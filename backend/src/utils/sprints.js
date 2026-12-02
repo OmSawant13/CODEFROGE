@@ -14,6 +14,24 @@
  */
 const PATH = require('../../problems/path');
 
+/*
+ * Checkpoints: one problem per concept that must be Accepted before the next concept unlocks.
+ * Hand-picked for 3 LPA (a representative problem, never a stretch one); other concepts use their
+ * first Medium problem in plan order (or the last problem if there is no Medium).
+ */
+const CHECKPOINTS = {
+  'programming-basics': 'merge-sorted-array',
+  'time-and-space-complexity': 'majority-element',
+  'hashmaps-and-sets': 'group-anagrams',
+  'two-pointers': '3sum',
+  'sliding-window': 'longest-substring-without-repeating-characters',
+  'prefix-sum': 'subarray-sum-equals-k',
+  'kadane-s-algorithm': 'maximum-product-subarray',
+  'linked-lists': 'remove-nth-node-from-end-of-list',
+  'merge-intervals': 'merge-intervals',
+  stacks: 'daily-temperatures',
+};
+
 const LEVELS = [
   {
     id: '3-lpa',
@@ -79,9 +97,11 @@ const pathEntries = Object.entries(PATH)
 const SPRINTS = LEVELS.map((level) => {
   const concepts = level.concepts.map((c) => {
     const steps = pathEntries.filter((e) => e.day >= c.days[0] && e.day <= c.days[1]);
+    const id = slugify(c.name);
     return {
-      id: slugify(c.name),
+      id,
       name: c.name,
+      checkpoint: CHECKPOINTS[id] || null,
       days: c.days,
       learn: c.learn,
       problems: steps.map((e) => e.slug),
@@ -97,4 +117,4 @@ function allSprintSlugs() {
   return SPRINTS.flatMap((s) => s.concepts.flatMap((c) => c.problems));
 }
 
-module.exports = { SPRINTS, allSprintSlugs };
+module.exports = { SPRINTS, CHECKPOINTS, allSprintSlugs };

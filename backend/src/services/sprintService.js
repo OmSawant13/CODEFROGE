@@ -43,18 +43,42 @@ async function listSprints(user) {
   });
 }
 
+/**
+ * Concepts unlock in order: concept 1 is always open; concept N+1 opens once concept N's
+ * checkpoint problem is Accepted. Decided here on the server, from the user's solved problems.
+ * Guests can open the first concept only.
+ */
 async function getSprint(id, user) {
   const at = SPRINTS.findIndex((s) => s.id === id);
   if (at === -1) throw new AppError('Sprint not found.', 404);
   const [index, solved] = [await problemIndex(), solvedSet(user)];
   const sprint = SPRINTS[at];
 
-  const concepts = sprint.concepts.map((c) => {
+  let previousPassed = true;
+  const concepts = sprint.concepts.map((c, i) => {
     const problems = c.problems
       .map((slug) => index.get(slug))
       .filter(Boolean)
       .map((p) => ({ ...p, day: c.problemDays[p.slug], solved: solved.has(p._id.toString()) }));
-    return { id: c.id, name: c.name, days: c.days, learn: c.learn, problems, solvedCount: problems.filter((p) => p.solved).length };
+    const checkpoint =
+      problems.find((p) => p.slug === c.checkpoint) ||
+      problems.find((p) => p.difficulty === 'Medium') ||
+      problems[problems.length - 1] ||
+      null;
+    const unlocked = i === 0 || (Boolean(user) && previousPassed);
+    const passed = Boolean(checkpoint && checkpoint.solved);
+    previousPassed = unlocked && passed;
+    return {
+      id: c.id,
+      name: c.name,
+      days: c.days,
+      learn: c.learn,
+      problems,
+      solvedCount: problems.filter((p) => p.solved).length,
+      checkpoint,
+      unlocked,
+      passed,
+    };
   });
 
   return {

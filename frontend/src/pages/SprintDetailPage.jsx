@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowRight, BookOpen, ChevronLeft } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, Lock } from 'lucide-react';
 import { sprintApi } from '../api/sprintApi';
 import { DifficultyBadge, ProblemStatusIcon } from '../components/common/Badges';
 import Spinner from '../components/common/Spinner';
@@ -103,7 +103,7 @@ export default function SprintDetailPage() {
           const pct = c.problems.length ? (c.solvedCount / c.problems.length) * 100 : 0;
           const done = c.problems.length > 0 && c.solvedCount === c.problems.length;
           return (
-            <li key={c.id} className="overflow-hidden rounded-2xl border border-border-subtle">
+            <li key={c.id} className={`overflow-hidden rounded-2xl border border-border-subtle transition-opacity ${c.unlocked ? '' : 'opacity-60'}`}>
               <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:p-6">
                 <div className="self-start sm:sticky sm:top-20">
                   <div className="flex items-center gap-3">
@@ -112,7 +112,7 @@ export default function SprintDetailPage() {
                         done ? 'border-success bg-success text-surface' : 'border-border-strong text-content-secondary'
                       }`}
                     >
-                      {done ? '✓' : i + 1}
+                      {!c.unlocked ? <Lock className="h-3.5 w-3.5" /> : done || c.passed ? '✓' : i + 1}
                     </span>
                     <div>
                       <h2 className="text-lg font-semibold tracking-tight">{c.name}</h2>
@@ -127,9 +127,23 @@ export default function SprintDetailPage() {
                     ))}
                   </ul>
                   <div className="mt-5 pl-11">
-                    <Link to={`/sprint/${sprint.id}/learn/${c.id}`} className="cf-btn-primary h-10">
-                      <BookOpen className="h-4 w-4" /> Learn the concept
-                    </Link>
+                    {c.unlocked ? (
+                      <Link to={`/sprint/${sprint.id}/learn/${c.id}`} className="cf-btn-primary h-10">
+                        <BookOpen className="h-4 w-4" /> Learn the concept
+                      </Link>
+                    ) : (
+                      <p className="flex items-start gap-2 text-sm text-content-muted">
+                        <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+                        {isAuthenticated
+                          ? `Unlocks when you pass the ${sprint.concepts[i - 1].name} checkpoint${sprint.concepts[i - 1].checkpoint ? ` (${sprint.concepts[i - 1].checkpoint.title})` : ''}.`
+                          : 'Sign in to unlock concepts as you pass each checkpoint.'}
+                      </p>
+                    )}
+                    {c.checkpoint && c.unlocked && (
+                      <p className="mt-3 text-sm text-content-muted">
+                        Checkpoint: <span className={c.passed ? 'text-success' : 'text-content-secondary'}>{c.checkpoint.title}{c.passed ? ' ✓' : ''}</span>
+                      </p>
+                    )}
                   </div>
                   {isAuthenticated && (
                     <div className="mt-4 pl-11">
@@ -150,6 +164,9 @@ export default function SprintDetailPage() {
                       <ProblemStatusIcon status={p.solved ? 'solved' : undefined} />
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="truncate font-medium">{p.title}</span>
+                        {c.checkpoint?.slug === p.slug && (
+                          <span className="shrink-0 rounded-full border border-accent/50 px-2 py-px text-[11px] text-accent">checkpoint</span>
+                        )}
                         {p.difficulty === 'Hard' && sprint.id !== '25-lpa' && (
                           <span className="shrink-0 rounded-full border border-border-subtle px-2 py-px text-[11px] text-content-muted" title="Harder than this level needs. Try it after the rest.">
                             stretch

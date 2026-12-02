@@ -39,4 +39,28 @@ describe('Sprints (DSA by target package)', () => {
     const missing = await request(app).get('/api/sprints/100-lpa');
     expect(missing.status).toBe(404);
   });
+
+  it('unlocks concepts one by one through checkpoint problems', async () => {
+    const admin = await User.create({ username: 'cp_admin', email: 'cp@test.dev', passwordHash: 'x'.repeat(60), role: 'admin' });
+    const [c1, c2] = SPRINTS[0].concepts;
+    const make = (slug) => Problem.create({ title: slug, slug, description: 'A checkpoint problem.', difficulty: 'Easy', createdBy: admin._id });
+    const cp1 = await make(c1.checkpoint);
+    await make(c2.checkpoint);
+
+    const guest = await request(app).get('/api/sprints/3-lpa');
+    expect(guest.body.data.sprint.concepts.map((c) => c.unlocked).slice(0, 2)).toEqual([true, false]);
+
+    const reg = await request(app).post('/api/auth/register').send({ username: 'learner', email: 'learner@test.dev', password: 'Password123' });
+    const auth = { Authorization: `Bearer ${reg.body.data.accessToken}` };
+    const before = (await request(app).get('/api/sprints/3-lpa').set(auth)).body.data.sprint.concepts;
+    expect(before[0]).toMatchObject({ unlocked: true, passed: false });
+    expect(before[0].checkpoint.slug).toBe(c1.checkpoint);
+    expect(before[1].unlocked).toBe(false);
+
+    await User.updateOne({ email: 'learner@test.dev' }, { $addToSet: { solvedProblemIds: cp1._id } });
+    const after = (await request(app).get('/api/sprints/3-lpa').set(auth)).body.data.sprint.concepts;
+    expect(after[0].passed).toBe(true);
+    expect(after[1].unlocked).toBe(true);
+    expect(after[2].unlocked).toBe(false);
+  });
 });

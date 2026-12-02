@@ -53,6 +53,9 @@ export default function ProblemWorkspacePage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const contestId = searchParams.get('contestId');
+  // Set when the problem was opened as a lesson checkpoint; only same-site paths are allowed.
+  const returnToParam = searchParams.get('returnTo');
+  const returnTo = returnToParam && returnToParam.startsWith('/sprint/') ? returnToParam : null;
   const { user, isAuthenticated, accessToken } = useSelector((state) => state.auth);
   const { resolved: appTheme } = useSelector((state) => state.theme);
 
@@ -1462,6 +1465,7 @@ export default function ProblemWorkspacePage() {
                           submission={submitResult}
                           progress={submitProgress}
                           firstSolvePoints={firstSolvePoints}
+                          returnTo={returnTo}
                         />
                       )}
 

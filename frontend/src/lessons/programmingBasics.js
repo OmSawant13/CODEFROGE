@@ -409,12 +409,11 @@ export default {
     {
       type: 'dryrun',
       title: 'Dry run: merging from the back',
-      intro: 'Two sorted rows must become one, inside the first array, which has empty slots at the end. If you filled from the front you would overwrite numbers you still need, so we fill from the **back**: the biggest number goes last.',
+      intro: 'Two sorted rows must become one, inside the first array, which has empty slots at the end. If you filled from the front you would overwrite numbers you still need, so we fill from the **back**: the biggest number goes last. Watch closely: this one is your **checkpoint** at the end of the lesson.',
       code: MERGE_CODE,
       simulate: simulateMerge,
       input: null,
     },
-    { type: 'practice', title: 'Merge Sorted Array', slug: 'merge-sorted-array', body: 'Three pointers, filling from the end.', tip: 'The loop only needs to run while nums2 still has numbers left. Why?' },
     {
       type: 'story',
       title: 'A linked list is a treasure hunt',
