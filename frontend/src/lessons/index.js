@@ -7,7 +7,9 @@ import slidingWindow from './slidingWindow.js';
 import prefixSum from './prefixSum.js';
 import kadane from './kadane.js';
 import linkedLists from './linkedLists.js';
+import intervals from './intervals.js';
+import stacks from './stacks.js';
 
-const ALL = [programmingBasics, complexity, hashmaps, twoPointers, slidingWindow, prefixSum, kadane, linkedLists];
+const ALL = [programmingBasics, complexity, hashmaps, twoPointers, slidingWindow, prefixSum, kadane, linkedLists, intervals, stacks];
 
 export const LESSONS = Object.fromEntries(ALL.map((l) => [l.id, l]));
