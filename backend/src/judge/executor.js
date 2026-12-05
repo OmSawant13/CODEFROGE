@@ -14,6 +14,7 @@
 const { env } = require('../config/env');
 const { getLanguage, effectiveTimeLimitSec } = require('./languages');
 const { createSandbox } = require('./sandbox');
+const { createProcessSandbox } = require('./processSandbox');
 
 const META_MARKER = '__CF_META__';
 const MAX_COMPILE_OUTPUT = 16 * 1024;
@@ -98,7 +99,8 @@ async function execute({ language, sourceCode, inputs, timeLimitSec, memoryLimit
 
   // The container gets headroom above the problem limit so compilers (javac) have room and
   // so we can *measure* an overrun and report MLE instead of an opaque kill.
-  const box = await createSandbox({
+  const makeBox = env.judgeMode === 'process' ? createProcessSandbox : createSandbox;
+  const box = await makeBox({
     memoryMb: Math.max(env.sandboxMinMemoryMb, memoryMb + 128),
   });
 

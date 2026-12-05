@@ -197,14 +197,30 @@ npm run test:sandbox    # Real Docker security, limit & multi-language harness i
 
 ## Deployment
 
-### Frontend (Firebase Hosting)
+### Free Cloud Stack (Vercel + Render + MongoDB Atlas)
+1. **Database (MongoDB Atlas):** Create a free M0 cluster, add a DB user, allow network access (`0.0.0.0/0`), and copy your `MONGODB_URI`.
+2. **Seed Atlas Once from Local Machine** (since `problems:build` needs local Docker):
+   ```bash
+   cd backend
+   npm run problems:build
+   MONGODB_URI="<your-atlas-uri>" npm run seed
+   ```
+3. **Backend on Render (Docker Web Service via [render.yaml](render.yaml) & [backend/Dockerfile](backend/Dockerfile)):**
+   - Create a Web Service from this repo with **Root Directory: `backend`**, **Runtime: Docker**, **Free Plan**, and Health Check Path `/api/health`.
+   - Set environment variables: `NODE_ENV=production`, `JUDGE_MODE=process`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`, `CLIENT_URL=https://<your-vercel-app>.vercel.app`.
+4. **Frontend on Vercel ([frontend/vercel.json](frontend/vercel.json)):**
+   - Import the repo on Vercel with **Root Directory: `frontend`**.
+   - Set environment variables:
+     - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api`
+     - `VITE_SOCKET_URL=https://<your-render-service>.onrender.com`
+   - Deploy! SPA routes (`/problems`, `/sprint/...`, `/dashboard`) rewrite cleanly via `frontend/vercel.json`.
+
+### Alternative: Firebase Hosting + Docker VM
 ```bash
 cd frontend && npm run build
 cd .. && npx -y firebase-tools@latest deploy --only hosting
 ```
-
-### Backend
-Deploy `backend/` to any Node.js host with Docker socket access (for sandbox execution), set production environment variables (`NODE_ENV=production`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `COOKIE_SECURE=true`, `CLIENT_URL`), and build `codeforge-sandbox:latest` on the runner host.
+For full per-submission Docker container isolation (`JUDGE_MODE=docker`), deploy `backend/` to a Docker-enabled VM (GCP/AWS/DigitalOcean) after running `docker build -t codeforge-sandbox:latest sandbox/`.
 
 ---
 

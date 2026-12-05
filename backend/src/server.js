@@ -12,7 +12,9 @@ async function startServer() {
   await connectDB();
   console.log('Connected to MongoDB');
 
-  if (await isSandboxAvailable()) {
+  if (env.judgeMode === 'process') {
+    console.log('Code judge ready (process runner mode)');
+  } else if (await isSandboxAvailable()) {
     const reaped = await reapOrphanSandboxes();
     console.log(`Code sandbox ready${reaped ? ` (removed ${reaped} orphaned containers)` : ''}`);
   } else {
@@ -25,7 +27,7 @@ async function startServer() {
   const server = http.createServer(app);
   const io = new Server(server, {
     cors: {
-      origin: env.clientUrl,
+      origin: env.corsOrigin,
       credentials: true,
     },
   });

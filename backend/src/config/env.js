@@ -3,10 +3,22 @@ const path = require('path');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+const rawClientUrls = String(process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((u) => u.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 5000,
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: rawClientUrls[0] || 'http://localhost:5173',
+  clientUrls: rawClientUrls,
+  corsOrigin(origin, callback) {
+    if (!origin) return callback(null, true);
+    const clean = origin.replace(/\/+$/, '');
+    if (rawClientUrls.includes(clean)) return callback(null, true);
+    return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+  },
   mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/codeforge',
   jwtAccessSecret:
     process.env.JWT_ACCESS_SECRET ||
@@ -24,7 +36,8 @@ const env = {
   rateLimitMaxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
   authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 20,
   submissionRateLimitMax: Number(process.env.SUBMISSION_RATE_LIMIT_MAX) || 30,
-  // Code execution sandbox (see backend/src/judge and sandbox/Dockerfile)
+  // Code execution sandbox ('docker' for isolated containers, 'process' for container PaaS like Render)
+  judgeMode: process.env.JUDGE_MODE === 'process' ? 'process' : 'docker',
   sandboxImage: process.env.SANDBOX_IMAGE || 'codeforge-sandbox:latest',
   sandboxCpus: Number(process.env.SANDBOX_CPUS) || 1,
   sandboxMinMemoryMb: Number(process.env.SANDBOX_MIN_MEMORY_MB) || 512,
